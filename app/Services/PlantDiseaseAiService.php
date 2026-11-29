@@ -47,10 +47,16 @@ class PlantDiseaseAiService
                 return $this->normalize($data);
             }
 
+            // Diagnostic logging for Render routing errors
             Log::warning('AGROVISION_AI_API_DEBUG', [
                 'url' => $url,
                 'status' => $response->status(),
                 'content_type' => $response->header('content-type'),
+                'server' => $response->header('server'),
+                'cf_ray' => $response->header('cf-ray'),
+                'x_render_origin_server' => $response->header(
+                    'x-render-origin-server'
+                ),
                 'response_preview' => substr(
                     $response->body(),
                     0,
