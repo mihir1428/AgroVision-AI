@@ -1,0 +1,14 @@
+
+.git
+.env
+.env.*
+vendor/
+node_modules/
+ai-service/
+realtime-service/
+tests/
+storage/app/public/leaf-scans/
+database/database.sqlite
+*.zip
+*.log
+.phpunit.result.cache
