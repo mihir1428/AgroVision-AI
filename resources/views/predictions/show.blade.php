@@ -24,8 +24,13 @@
     $selectedPlant = $cropNames[$modelCrop] ?? $modelCrop;
     $plantConfidence = $isCropFirst ? (float) ($cropPipeline['plant_confidence'] ?? 0) : null;
     $diseaseConfidence = $isCropFirst ? (float) ($cropPipeline['disease_confidence'] ?? 0) : null;
-    $secondConfidence = (float) data_get($rankedPredictions->get(1), 'confidence', 0);
-    $topGap = $isCompleted ? max(0, (float) $prediction->confidence - $secondConfidence) : null;
+    // Compare the scores actually displayed in the same-crop top predictions.
+    $scoreField = $isCropFirst ? 'within_crop_confidence' : 'confidence';
+    $topScore = $isCropFirst
+        ? (float) data_get($rankedPredictions->get(0), $scoreField, 0)
+        : (float) $prediction->confidence;
+    $secondConfidence = (float) data_get($rankedPredictions->get(1), $scoreField, 0);
+    $topGap = $isCompleted ? max(0, $topScore - $secondConfidence) : null;
     $isLowConfidence = $isCompleted && $prediction->confidence < $lowThreshold;
     $isModerateConfidence = $isCompleted && $prediction->confidence >= $lowThreshold && $prediction->confidence < $highThreshold;
     $hasCloseAlternative = $isCompleted && $rankedPredictions->count() > 1 && $topGap < $ambiguityMargin;
