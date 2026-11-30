@@ -16,13 +16,14 @@
         }
     })();
     </script>
+    <link rel="icon" type="image/svg+xml" href="/images/agrovision-logo.svg">
     <link rel="stylesheet" href="/css/app.css">
     <style>.language-switch{display:inline-flex;align-items:center;margin:0}.language-button{border:1px solid #b5c7b8;border-radius:999px;background:white;color:#176b3a;padding:7px 12px;white-space:nowrap;cursor:pointer;font:inherit;font-size:.83rem;font-weight:750}.language-button:focus-visible{outline:3px solid #239052}.nav-links{flex-wrap:wrap}.nav-inner{min-height:72px;height:auto;padding-top:8px;padding-bottom:8px}</style>
 </head>
 <body>
 <nav class="nav">
     <div class="container nav-inner">
-        <a class="brand" href="{{ route('home') }}"><span class="leaf">◉</span> AgroVision AI</a>
+        <a class="brand" href="{{ route('home') }}"><img class="brand-logo" src="/images/agrovision-logo.svg" alt="" width="36" height="36"> <span>AgroVision AI</span></a>
 
         <div class="nav-links">
             <button id="themeToggle" class="nav-pill theme-toggle" type="button"
