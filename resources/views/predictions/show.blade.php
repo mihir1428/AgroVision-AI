@@ -12,7 +12,18 @@
     $highThreshold = (float) config('services.ai.high_confidence', .85);
     $lowThreshold = (float) config('services.ai.low_confidence', .65);
     $ambiguityMargin = (float) config('services.ai.ambiguity_margin', .15);
-    $rankedPredictions = collect($prediction->top_predictions ?? []);
+    // New scans carry crop marginal and within-crop disease probabilities.
+    // Legacy scans have only an incomplete global top-three list.
+    $cropPipeline = data_get($prediction->raw_response, 'crop_pipeline');
+    $isCropFirst = is_array($cropPipeline) && ($cropPipeline['method'] ?? null) === 'joint_class_probability_aggregation';
+    $modelCrop = explode('___', (string) $prediction->predicted_class, 2)[0] ?? '';
+    $rankedPredictions = collect($prediction->top_predictions ?? [])
+        ->filter(fn ($candidate) => $modelCrop !== '' && str_starts_with((string) ($candidate['class'] ?? ''), $modelCrop . '___'))
+        ->values();
+    $cropNames = ['Tomato' => __('Tomato'), 'Potato' => __('Potato'), 'Corn' => __('Corn'), 'Pepper' => __('Bell Pepper')];
+    $selectedPlant = $cropNames[$modelCrop] ?? $modelCrop;
+    $plantConfidence = $isCropFirst ? (float) ($cropPipeline['plant_confidence'] ?? 0) : null;
+    $diseaseConfidence = $isCropFirst ? (float) ($cropPipeline['disease_confidence'] ?? 0) : null;
     $secondConfidence = (float) data_get($rankedPredictions->get(1), 'confidence', 0);
     $topGap = $isCompleted ? max(0, (float) $prediction->confidence - $secondConfidence) : null;
     $isLowConfidence = $isCompleted && $prediction->confidence < $lowThreshold;
@@ -77,6 +88,32 @@
             </form>
         @endif
 
+        @if($isCompleted)
+            <section class="pipeline-summary" aria-label="{{ __('Crop-first analysis') }}">
+                <div class="pipeline-step">
+                    <span class="pipeline-stage">{{ __('Stage 1 · Plant identification') }}</span>
+                    <h2>{{ $selectedPlant }}</h2>
+                    @if($isCropFirst)
+                        <p>{{ __('Estimated plant probability') }}: <strong>{{ number_format($plantConfidence * 100, 1) }}%</strong></p>
+                        <small>{{ __('Derived by adding the model probabilities for all classes of this crop.') }}</small>
+                    @else
+                        <p>{{ __('Plant inferred from the original winning crop–disease class.') }}</p>
+                    @endif
+                </div>
+                <div class="pipeline-arrow" aria-hidden="true">→</div>
+                <div class="pipeline-step">
+                    <span class="pipeline-stage">{{ __('Stage 2 · Disease classification') }}</span>
+                    <h2>{{ \App\Support\LocalizedDisease::name($prediction->disease, $prediction->predicted_class) }}</h2>
+                    @if($isCropFirst)
+                        <p>{{ __('Probability within identified plant') }}: <strong>{{ number_format($diseaseConfidence * 100, 1) }}%</strong></p>
+                    @else
+                        <p>{{ __('Only the original top-3 classes were saved for this older scan.') }}</p>
+                    @endif
+                </div>
+            </section>
+            <p class="pipeline-disclaimer">{{ __('Plant and disease stages are calculated from one trained 18-class model, not separate plant and disease models. Probabilities are estimates, not a diagnosis.') }}</p>
+        @endif
+
         <div class="result-grid">
             <div>
                 <div class="image-card">
@@ -84,13 +121,16 @@
                 </div>
 
                 <div class="panel top-space">
-                    <h3>{{ __('Top predictions') }}</h3>
+                    <h3>{{ __('Top predictions') }} — {{ $selectedPlant }}</h3>
+                    @if($isCompleted && !$isCropFirst)
+                        <p class="small">{{ __('Older scan: these are only the saved alternatives for the winning plant; a complete same-plant ranking requires a new scan.') }}</p>
+                    @endif
 
                     @if($isCompleted)
-                        @forelse($prediction->top_predictions ?? [] as $candidate)
+                        @forelse($rankedPredictions as $candidate)
                             <div class="score-row">
                                 <span>{{ \App\Support\LocalizedDisease::name(null, $candidate['class'] ?? 'Unknown') }}</span>
-                                <b>{{ number_format(($candidate['confidence'] ?? 0) * 100, 1) }}%</b>
+                                <b>{{ number_format(($isCropFirst ? ($candidate['within_crop_confidence'] ?? 0) : ($candidate['confidence'] ?? 0)) * 100, 1) }}%</b>
                             </div>
                         @empty
                             <p>{{ __('No ranked alternatives were returned by the AI service.') }}</p>
@@ -109,10 +149,13 @@
             <div>
                 <div class="confidence-card {{ $isPending ? 'processing-card' : '' }}">
                     @if($isCompleted)
-                        <span>{{ __('Prediction confidence') }}</span>
+                        <span>{{ __('Combined plant and disease probability') }}</span>
                         <strong>{{ number_format($prediction->confidence * 100, 1) }}%</strong>
                         <div class="bar"><i style="width: {{ min(100, $prediction->confidence * 100) }}%"></i></div>
                         <small>{{ __($prediction->confidence_label) }} · {{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</small>
+                        @if($isCropFirst)
+                            <small class="confidence-detail">{{ __('Plant estimate') }}: {{ number_format($plantConfidence * 100, 1) }}% · {{ __('Disease within plant') }}: {{ number_format($diseaseConfidence * 100, 1) }}%</small>
+                        @endif
                         @if($rankedPredictions->count() > 1)
                             <small class="confidence-detail">{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</small>
                         @endif

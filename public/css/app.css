@@ -7,3 +7,33 @@
 
 /* AgroVision v2.1: more realistic confidence interpretation */
 .alert.info{background:#eef6ff;border-color:#bfd7f4;color:#244b72}.confidence-detail{display:block;margin-top:5px;color:#d4e4d8!important}.confidence-card .confidence-detail{font-size:.78rem}
+
+/* Shimmer and tactile feedback for interactive elements */
+.btn,.language-button,.notification-bell,.link-button,.nav-links>a,.actions-cell a,.leaf-image-source-button,.table-wrap a,summary{
+    position:relative;transition:transform .18s ease,box-shadow .22s ease,filter .22s ease,background-color .22s ease;
+    -webkit-tap-highlight-color:transparent;
+}
+.btn,.language-button,.notification-bell,.leaf-image-source-button{isolation:isolate;overflow:hidden}
+.btn::after,.language-button::after,.notification-bell::after,.leaf-image-source-button::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+    background:linear-gradient(110deg,transparent 14%,rgba(255,255,255,.28) 42%,rgba(255,255,255,.48) 50%,rgba(255,255,255,.17) 58%,transparent 80%);
+    transform:translateX(-160%);transition:transform .55s ease;
+}
+@media(hover:hover){
+    .btn:hover,.language-button:hover,.notification-bell:hover,.leaf-image-source-button:hover{
+        box-shadow:0 6px 20px rgba(23,107,58,.22);transform:translateY(-2px);filter:brightness(1.07);
+    }
+    .btn:hover::after,.language-button:hover::after,.notification-bell:hover::after,.leaf-image-source-button:hover::after{transform:translateX(160%)}
+    .nav-links>a:hover,.link-button:hover,.actions-cell a:hover,.table-wrap a:hover,summary:hover{color:#239052;text-shadow:0 0 10px rgba(35,144,82,.35)}
+}
+.btn:active,.language-button:active,.notification-bell:active,.leaf-image-source-button:active,.link-button:active,.nav-links>a:active,.table-wrap a:active{transform:translateY(1px) scale(.97);filter:brightness(.92)}
+.btn:focus-visible,.language-button:focus-visible,.notification-bell:focus-visible,.leaf-image-source-button:focus-visible,.link-button:focus-visible,.nav-links>a:focus-visible,.actions-cell a:focus-visible,summary:focus-visible{outline:3px solid #f1b84b;outline-offset:3px}
+.pipeline-summary{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:stretch;margin:24px 0 10px}
+.pipeline-step{background:#fff;border:1px solid #cee2d3;border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+.pipeline-step h2{font-size:clamp(1.15rem,2.4vw,1.65rem);margin:8px 0;color:var(--green)}
+.pipeline-step p{margin:8px 0 0}.pipeline-step small{color:var(--muted)}
+.pipeline-stage{color:var(--green);font-size:.82rem;letter-spacing:.03em;font-weight:800}
+.pipeline-arrow{font-size:1.8rem;color:var(--green);align-self:center}
+.pipeline-disclaimer{color:var(--muted);font-size:.85rem;margin:0 0 22px}
+@media(max-width:700px){.pipeline-summary{grid-template-columns:1fr}.pipeline-arrow{text-align:center;transform:rotate(90deg)}}
+@media(prefers-reduced-motion:reduce){.btn,.language-button,.notification-bell,.link-button,.nav-links>a,.actions-cell a,.leaf-image-source-button,.table-wrap a,summary{transition:none!important}.btn::after,.language-button::after,.notification-bell::after,.leaf-image-source-button::after{display:none}}
