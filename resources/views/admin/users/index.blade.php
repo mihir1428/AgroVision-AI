@@ -10,7 +10,7 @@
                 <h1>{{ __('User management') }}</h1>
                 <p>{{ __('Review accounts, block access, or permanently remove regular users.') }}</p>
             </div>
-            <a class="btn secondary" href="{{ route('admin.dashboard') }}">{{ __('Admin dashboard') }}</a>
+            <x-back-link :href="route('admin.dashboard')" :label="__('Back to admin')" />
         </div>
 
         <div class="panel">
@@ -41,7 +41,7 @@
                                 @if($user->is_admin)
                                     <span class="badge">{{ __('Admin') }}</span>
                                 @else
-                                    Member
+                                    {{ __('Member') }}
                                 @endif
                             </td>
                             <td>
@@ -65,7 +65,7 @@
                                             </button>
                                         </form>
                                         <details>
-                                            <summary class="danger">{{ __('Delete') }}</summary>
+                                            <summary class="btn btn-sm btn-danger-outline">{{ __('Delete') }}</summary>
                                             <p class="small">{{ __('Permanent deletion also removes this user\'s scans, feedback, notifications and uploaded images.') }}</p>
                                             <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
                                                   onsubmit="return confirm('{{ __('Permanently delete this user and their data? This cannot be undone.') }}')">
@@ -75,7 +75,7 @@
                                                     {{ __('Type :email to confirm', ['email' => $user->email]) }}
                                                     <input type="email" name="confirm_email" required autocomplete="off" placeholder="{{ __('Exact email address') }}">
                                                 </label>
-                                                <button type="submit" class="btn btn-sm">{{ __('Delete permanently') }}</button>
+                                                <button type="submit" class="btn btn-sm btn-danger">{{ __('Delete permanently') }}</button>
                                             </form>
                                         </details>
                                     </div>

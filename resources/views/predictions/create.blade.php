@@ -10,6 +10,7 @@
                 <h1>{{ __('Scan a crop leaf') }}</h1>
                 <p>{{ __('Use one clear leaf as the main subject. Good light and limited background clutter usually help classification.') }}</p>
             </div>
+            <x-back-link :href="route('dashboard')" :label="__('Back to dashboard')" />
         </div>
 
         <div class="panel">

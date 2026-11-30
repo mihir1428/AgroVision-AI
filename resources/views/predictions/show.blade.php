@@ -53,7 +53,14 @@
                 <p id="predictionStatusText">{{ $prediction->statusLabel() }}</p>
             </div>
 
-            <a class="btn secondary" href="{{ route('predictions.create') }}">{{ __('Scan another') }}</a>
+            <div class="page-actions">
+                @if(auth()->user()->is_admin && $prediction->user_id !== auth()->id())
+                    <x-back-link :href="route('admin.predictions.index')" :label="__('Back to predictions')" />
+                @else
+                    <x-back-link :href="route('predictions.index')" :label="__('Back to history')" />
+                @endif
+                <a class="btn" href="{{ route('predictions.create') }}">{{ __('Scan another') }}</a>
+            </div>
         </div>
 
         @if($prediction->is_demo)
@@ -87,10 +94,12 @@
                     <div class="small top-space-sm"><code>{{ $prediction->failure_reason }}</code></div>
                 @endif
             </div>
-            <form method="POST" action="{{ route('predictions.retry', $prediction) }}" class="retry-form">
-                @csrf
-                <button class="btn">{{ __('Retry analysis') }}</button>
-            </form>
+            @if($prediction->user_id === auth()->id())
+                <form method="POST" action="{{ route('predictions.retry', $prediction) }}" class="retry-form">
+                    @csrf
+                    <button class="btn">{{ __('Retry analysis') }}</button>
+                </form>
+            @endif
         @endif
 
         @if($isCompleted)
@@ -213,7 +222,7 @@
                     </div>
                 @endif
 
-                @if($isCompleted)
+                @if($isCompleted && $prediction->user_id === auth()->id())
                     <div class="panel top-space">
                         <h3>{{ __('Was this prediction useful?') }}</h3>
                         <form method="POST" action="{{ route('feedback.store', $prediction) }}">

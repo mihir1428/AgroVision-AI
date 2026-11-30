@@ -246,5 +246,14 @@
   "Tomato": "টমেটো",
   "Potato": "আলু",
   "Corn": "ভুট্টা",
-  "Bell Pepper": "ক্যাপসিকাম"
+  "Bell Pepper": "ক্যাপসিকাম",
+  "Back": "ফিরে যান",
+  "Back to home": "হোমে ফিরুন",
+  "Back to dashboard": "ড্যাশবোর্ডে ফিরুন",
+  "Back to admin": "অ্যাডমিনে ফিরুন",
+  "Back to history": "ইতিহাসে ফিরুন",
+  "Back to predictions": "ফলাফলের তালিকায় ফিরুন",
+  "Back to diseases": "রোগের তালিকায় ফিরুন",
+  "Cancel and return": "বাতিল করে ফিরে যান",
+  "View result": "ফলাফল দেখুন"
 }
