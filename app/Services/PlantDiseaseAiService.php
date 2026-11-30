@@ -40,6 +40,10 @@ class PlantDiseaseAiService
                     'predicted_class' => $data['predicted_class'] ?? null,
                 ]);
 
+                if (app()->environment('production') && ($data['is_demo'] ?? null) !== false) {
+                    throw new RuntimeException('AI response did not explicitly identify itself as a real model.');
+                }
+
                 $data['is_demo'] = (bool) (
                     $data['is_demo'] ?? false
                 );
