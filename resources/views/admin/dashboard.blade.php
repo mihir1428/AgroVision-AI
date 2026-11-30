@@ -6,6 +6,7 @@
         <div class="page-head">
             <div><span class="eyebrow">ADMINISTRATION</span><h1>System dashboard</h1></div>
             <div class="actions">
+                <a class="btn secondary" href="{{ route('admin.users.index') }}">Manage users</a>
                 <a class="btn secondary" href="{{ route('admin.diseases.index') }}">Disease knowledge base</a>
                 <a class="btn secondary" href="{{ route('admin.predictions.index') }}">All predictions</a>
             </div>
