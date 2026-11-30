@@ -143,8 +143,13 @@ def main(data,cache):
     for crop,(dataset,_) in SOURCES.items():
         raw=cache/crop
         # Optional manual Download All ZIP: place at cache/<Crop>/ before running.
-        if not (raw.exists() and any(raw.iterdir())):
-            download(session,dataset,raw,crop)
+        marker=raw/'.download_complete'
+        if not marker.exists():
+            if (raw/'manual.zip').is_file():
+                print('Using manually supplied official archive:',crop,flush=True)
+            else:
+                download(session,dataset,raw,crop)
+            marker.touch()
         unpack(raw,crop)
         rows=plan(crop,raw)
         all_rows.extend(rows)
@@ -155,12 +160,10 @@ def main(data,cache):
         dest=folder/(digest+p.suffix.lower())
         if not dest.exists():
             shutil.copyfile(p,dest)
-    report={'sources':{c:'https://doi.org/10.17632.'+d+'.1' for c,(d,_) in SOURCES.items()},
+    report={'sources':{c:'https://doi.org/10.17632/'+d+'.1' for c,(d,_) in SOURCES.items()},
             'license':'CC BY 4.0; retain source attribution',
             'split_limitations':'Rice and mango use provisional image-level splits; capture groups and independent field generalization unverified. Banana published splits retained.',
             'counts':dict(collections.Counter(s+'/'+label for s,label,_,_ in all_rows))}
-    # Correct canonical DOI links use slash after prefix.
-    report['sources']={c:'https://doi.org/10.17632/'+d+'.1' for c,(d,_) in SOURCES.items()}
     (cache/'new_crop_report.json').write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2),flush=True)
     print('Stage 2 done. Run prepare.py before candidate training.',flush=True)
