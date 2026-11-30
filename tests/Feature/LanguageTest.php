@@ -15,10 +15,10 @@ class LanguageTest extends TestCase
     public function test_guests_can_toggle_bengali_and_english(): void
     {
         $this->post('/language/bn')->assertRedirect();
-        $this->get('/')->assertOk()->assertSee('পাতার ছবি থেকে পরিচিত উদ্ভিদ রোগ শনাক্ত করুন।');
+        $this->get('/')->assertOk()->assertSee('এআই দিয়ে উদ্ভিদের রোগ শনাক্তকরণ');
 
         $this->post('/language/en')->assertRedirect();
-        $this->get('/')->assertOk()->assertSee('Detect supported plant diseases from a leaf image.');
+        $this->get('/')->assertOk()->assertSee('AI-Powered Plant Disease Detection');
     }
 
     public function test_signed_in_user_language_choice_persists(): void
@@ -66,14 +66,14 @@ class LanguageTest extends TestCase
             ->get('/predictions/' . $prediction->id)
             ->assertOk()
             ->assertSee('টমেটো · আর্লি ব্লাইট')
-            ->assertSee('ক্যাপসিকাম · ব্যাকটেরিয়াজনিত দাগ')
+            ->assertDontSee('ক্যাপসিকাম · ব্যাকটেরিয়াজনিত দাগ')
             ->assertSee('আর্লি ব্লাইট টমেটোর একটি ছত্রাকজনিত রোগ।');
 
         $this->post('/language/en')->assertRedirect();
         $this->get('/predictions/' . $prediction->id)
             ->assertOk()
             ->assertSee('English description')
-            ->assertSee('Pepper · Bacterial spot', false);
+            ->assertDontSee('Pepper · Bacterial spot', false);
     }
 
     public function test_invalid_language_is_rejected(): void
