@@ -23,7 +23,7 @@
 
                     <div class="leaf-image-source-options">
                         <label for="gallery_image" class="btn secondary leaf-image-source-button">
-                            🖼️ {{ __('Choose from Gallery') }}
+                            🖼️ {{ __('Select Photo') }}
                         </label>
                         <label for="camera_image" class="btn leaf-image-source-button">
                             📷 {{ __('Take Photo') }}
