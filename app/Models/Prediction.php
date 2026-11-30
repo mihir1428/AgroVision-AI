@@ -15,6 +15,7 @@ class Prediction extends Model
         'user_id',
         'disease_id',
         'image_path',
+        'selected_crop',
         'predicted_class',
         'confidence',
         'confidence_label',
@@ -43,6 +44,8 @@ class Prediction extends Model
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function disease(): BelongsTo { return $this->belongsTo(Disease::class); }
     public function feedback(): HasOne { return $this->hasOne(Feedback::class); }
+
+    public function isInconclusive(): bool { return $this->predicted_class === \App\Support\PredictionSafety::MISMATCH; }
 
     public function isQueued(): bool { return $this->status === 'queued'; }
     public function isProcessing(): bool { return $this->status === 'processing'; }
