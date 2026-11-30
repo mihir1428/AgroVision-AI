@@ -89,7 +89,7 @@ def unpack(root, crop):
 def plan(crop, raw):
     _, labels=SOURCES[crop]
     buckets=collections.defaultdict(list)
-    seen={}
+    seen=collections.defaultdict(list)
     for p in sorted(raw.rglob('*')):
         if not p.is_file() or p.suffix.lower() not in EXT:
             continue
@@ -110,19 +110,21 @@ def plan(crop, raw):
         with Image.open(p) as im:
             im.verify()
         digest=hashlib.sha256(p.read_bytes()).hexdigest()
-        if digest in seen and seen[digest]!=(key,split):
-            raise ValueError('Exact duplicate crosses labels or published splits: '+str(p))
-        seen[digest]=(key,split)
+        seen[digest].append((key,split,p))
         buckets[key,split].append((digest,p))
+    conflicts={digest:entries for digest,entries in seen.items() if len({(key,split) for key,split,_ in entries})>1}
+    audit=[{'sha256':digest,'reason':'conflicting labels or published splits','files':[{'label':key,'split':split,'path':str(p.relative_to(raw))} for key,split,p in entries]} for digest,entries in sorted(conflicts.items())]
+    (raw/'quarantine_report.json').write_text(json.dumps(audit,indent=2))
+    print(crop,'quarantined',len(conflicts),'conflicting image hashes;',sum(len(x) for x in conflicts.values()),'files excluded',flush=True)
     rows=[]
     for key,(label,expected) in labels.items():
         actual=sum(len(items) for (k,s),items in buckets.items() if k==key)
         if actual!=expected:
             raise ValueError(f'{crop}/{key}: source reported {expected}, found {actual}. Review archive layout before training.')
         if crop=='Banana':
-            sets={s:buckets[key,s] for s in SPLITS}
+            sets={s:[(d,p) for d,p in buckets[key,s] if d not in conflicts] for s in SPLITS}
         else:
-            items=list({d:p for d,p in buckets[key,'pool']}.items())
+            items=list({d:p for d,p in buckets[key,'pool'] if d not in conflicts}.items())
             items.sort()
             random.Random(331).shuffle(items)
             n=max(10,round(.15*len(items)))
@@ -163,6 +165,7 @@ def main(data,cache):
     report={'sources':{c:'https://doi.org/10.17632/'+d+'.1' for c,(d,_) in SOURCES.items()},
             'license':'CC BY 4.0; retain source attribution',
             'split_limitations':'Rice and mango use provisional image-level splits; capture groups and independent field generalization unverified. Banana published splits retained.',
+            'quarantine':{c:json.loads((cache/c/'quarantine_report.json').read_text()) for c in SOURCES},
             'counts':dict(collections.Counter(s+'/'+label for s,label,_,_ in all_rows))}
     (cache/'new_crop_report.json').write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2),flush=True)
