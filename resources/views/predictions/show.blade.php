@@ -20,7 +20,7 @@
     $rankedPredictions = collect($prediction->top_predictions ?? [])
         ->filter(fn ($candidate) => $modelCrop !== '' && str_starts_with((string) ($candidate['class'] ?? ''), $modelCrop . '___'))
         ->values();
-    $cropNames = ['Tomato' => __('Tomato'), 'Potato' => __('Potato'), 'Corn' => __('Corn'), 'Pepper' => __('Bell Pepper')];
+    $cropNames = ['Tomato' => __('Tomato'), 'Potato' => __('Potato'), 'Corn' => __('Corn'), 'Pepper' => __('Bell Pepper'), 'Rice' => __('Rice'), 'Mango' => __('Mango'), 'Banana' => __('Banana')];
     $selectedPlant = $cropNames[$modelCrop] ?? $modelCrop;
     $plantConfidence = $isCropFirst ? (float) ($cropPipeline['plant_confidence'] ?? 0) : null;
     $diseaseConfidence = $isCropFirst ? (float) ($cropPipeline['disease_confidence'] ?? 0) : null;

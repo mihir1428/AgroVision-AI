@@ -302,5 +302,12 @@
     "These metrics do not measure unknown crop detection.": "এই মেট্রিকগুলো অপরিচিত ফসল শনাক্তকরণের পরিমাপ নয়।",
     "Evaluation report unavailable.": "মূল্যায়ন প্রতিবেদন পাওয়া যায়নি।",
     "Disease guidance is hidden for uncertain or demo results. Scan a supported crop again.": "অনিশ্চিত বা ডেমো ফলাফলে রোগের পরামর্শ দেখানো হয় না। সমর্থিত ফসলের ছবি আবার স্ক্যান করুন।",
-    "Other crops may be misclassified.": "অন্যান্য ফসল ভুলভাবে শনাক্ত হতে পারে।"
+    "Other crops may be misclassified.": "অন্যান্য ফসল ভুলভাবে শনাক্ত হতে পারে।",
+    "Rice": "ধান",
+    "Mango": "আম",
+    "Banana": "কলা",
+    "Tomato, potato, maize, bell pepper, rice, mango and banana.": "টমেটো, আলু, ভুট্টা, ক্যাপসিকাম, ধান, আম ও কলা।",
+    "Recorded V2 TFLite crop-first test results; real-field generalization is not yet verified.": "V2 TFLite মডেলের পরীক্ষার ফলাফল; বাস্তব মাঠে কার্যকারিতা এখনো স্বাধীনভাবে যাচাই করা হয়নি।",
+    "Crop accuracy": "ফসল শনাক্তকরণের নির্ভুলতা",
+    "These metrics do not measure unknown crop detection. Tomato early blight recall was 66%.": "এই ফলাফল অচেনা ফসল শনাক্তকরণের পরিমাপ নয়। টমেটোর আর্লি ব্লাইটের রিকল ছিল ৬৬%।"
 }

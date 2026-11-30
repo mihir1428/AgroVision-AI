@@ -1,11 +1,36 @@
 {
-  "test_images": 882,
-  "classes": 18,
-  "accuracy": 0.81859410430839,
-  "precision_macro": 0.840077860271893,
-  "recall_macro": 0.8203472222222222,
-  "f1_macro": 0.8156242872055431,
-  "precision_weighted": 0.841647655486894,
-  "recall_weighted": 0.81859410430839,
-  "f1_weighted": 0.8153600598307291
+  "model_version": "agrovision-mobilenetv3-tflite-v2-candidate",
+  "evaluation_method": "held-out image-level test, TFLite crop-first; field independence unverified",
+  "test_images": 1573,
+  "classes": 34,
+  "accuracy": 0.9230769230769231,
+  "precision_macro": 0.9245311540694547,
+  "recall_macro": 0.9272164918918591,
+  "f1_macro": 0.923955249751851,
+  "crop_accuracy": 0.9853782581055308,
+  "model_bytes": 1149248,
+  "inference_ms_p50": 5.544903000100021,
+  "inference_ms_p95": 8.2937398001377,
+  "evaluation_process_peak_rss_mib_linux": 293.4921875,
+  "benchmark_note": "Colab evaluation process; NOT Render service memory or latency.",
+  "model_sha256": "c3ce702ee7845e427dd17514294e57f851427be7afdc8c528479f9d1435a8ad1",
+  "test_groups": {
+    "legacy": {
+      "test_images": 882,
+      "accuracy": 0.9070294784580499
+    },
+    "rice": {
+      "test_images": 214,
+      "accuracy": 0.9439252336448598
+    },
+    "mango": {
+      "test_images": 342,
+      "accuracy": 0.935672514619883
+    },
+    "banana": {
+      "test_images": 135,
+      "accuracy": 0.9629629629629629
+    }
+  },
+  "limitations": "Image-level split; near-duplicate/capture-group independence and unknown-crop rejection unverified. Tomato early blight recall 0.66."
 }
