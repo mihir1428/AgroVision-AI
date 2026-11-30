@@ -9,6 +9,29 @@ use Illuminate\Notifications\DatabaseNotification;
 
 class NotificationController extends Controller
 {
+    public function latest(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $notifications = $user->notifications()->latest()->limit(6)->get()
+            ->map(static function (DatabaseNotification $notification): array {
+                $data = $notification->data;
+
+                return [
+                    'id' => $notification->id,
+                    'title' => (string) ($data['title'] ?? 'AgroVision update'),
+                    'message' => (string) ($data['message'] ?? ''),
+                    'url' => (string) ($data['url'] ?? '/dashboard'),
+                    'time' => $notification->created_at?->diffForHumans(),
+                    'read' => $notification->read_at !== null,
+                ];
+            })->values();
+
+        return response()->json([
+            'unread_count' => $user->unreadNotifications()->count(),
+            'notifications' => $notifications,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function read(Request $request, DatabaseNotification $notification): JsonResponse|RedirectResponse
     {
         abort_unless(
