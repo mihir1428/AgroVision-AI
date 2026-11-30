@@ -15,25 +15,12 @@ def main(data, work, drive_out, stage_only):
     def run(script,*args):
         print('RUN',script,flush=True)
         subprocess.run([sys.executable,'-u',str(HERE/script),*map(str,args)],check=True)
-    # Banana's public listing currently returns an unsupported response.
-    # Use the official Download All ZIP from mounted My Drive, without exposing it.
-    banana_cache=work/'sources'/'Banana'
-    manual=banana_cache/'manual.zip'
-    source=drive_out.parent/'banana_ld_dataset.zip'
-    if not (banana_cache/'.download_complete').exists() and not manual.is_file():
-        if not source.is_file():
-            raise SystemExit('Banana source required: download the official archive at https://data.mendeley.com/datasets/wzshm7ky49/1, name it banana_ld_dataset.zip, upload to My Drive root, then rerun this cell. Rice and Mango caches are preserved.')
-        banana_cache.mkdir(parents=True,exist_ok=True)
-        temporary=banana_cache/'manual.zip.part'
-        shutil.copy2(source,temporary)
-        temporary.replace(manual)
-        print('Using official Banana archive from My Drive:',source,flush=True)
     run('download_new_crops.py',data,work/'sources')
     run('prepare.py',data,work/'audit')
     classes=json.loads((work/'audit/classes.json').read_text())
     expected={'Rice','Mango','Banana'}
-    assert len(classes)==33 and expected.issubset({c.split('___')[0] for c in classes}), 'Unexpected class mapping'
-    print('Verified 33 class folders across all splits.',flush=True)
+    assert len(classes)==34 and expected.issubset({c.split('___')[0] for c in classes}), 'Unexpected class mapping'
+    print('Verified 34 class folders across all splits.',flush=True)
     if stage_only:
         print('Dataset ready for research candidate training; no training performed.',flush=True)
         return
