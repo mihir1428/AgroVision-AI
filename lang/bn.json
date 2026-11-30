@@ -300,5 +300,6 @@
     "Test images": "পরীক্ষার ছবি",
     "Classes": "ক্লাস",
     "These metrics do not measure unknown crop detection.": "এই মেট্রিকগুলো অপরিচিত ফসল শনাক্তকরণের পরিমাপ নয়।",
-    "Evaluation report unavailable.": "মূল্যায়ন প্রতিবেদন পাওয়া যায়নি।"
+    "Evaluation report unavailable.": "মূল্যায়ন প্রতিবেদন পাওয়া যায়নি।",
+    "Disease guidance is hidden for uncertain or demo results. Scan a supported crop again.": "অনিশ্চিত বা ডেমো ফলাফলে রোগের পরামর্শ দেখানো হয় না। সমর্থিত ফসলের ছবি আবার স্ক্যান করুন।"
 }
