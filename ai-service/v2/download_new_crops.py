@@ -1,6 +1,5 @@
 """Download pinned public sources and stage a research candidate, never production.
-Rice/mango split is provisional image-level (capture groups not verified).
-Banana keeps published splits. Exact duplicates checked again by prepare.py.
+All new crop splits are provisional image-level (capture groups not verified). Exact duplicates checked again by prepare.py.
 """
 import argparse, collections, hashlib, json, random, re, shutil, zipfile
 from pathlib import Path
@@ -10,7 +9,7 @@ from PIL import Image
 SOURCES = {
     'Rice': ('kx9rx8p2mz', {'healthy':('healthy',252),'bacterialleafblight':('Bacterial_leaf_blight',417),'brownspot':('Brown_spot',356),'tungrovirus':('Tungro',530)}),
     'Mango': ('7ghdbftp54', {'anthracnose':('Anthracnose',326),'bacterialcanker':('Bacterial_canker',343),'cuttingweevil':('Cutting_weevil',307),'dieback':('Dieback',320),'gallmidge':('Gall_midge',319),'powderymildew':('Powdery_mildew',206),'sootymould':('Sooty_mould',265),'healthy':('healthy',250)}),
-    'Banana': ('wzshm7ky49', {'healthy':('healthy',638),'panama':('Panama_disease',497),'sigatoka':('Sigatoka',1503)}),
+    'Banana': ('9tb7k297ff', {'healthy':('healthy',129),'cordana':('Cordana',162),'pestalotiopsis':('Pestalotiopsis',173),'sigatoka':('Sigatoka',473)}),
 }
 ALIASES = {'panamadisease':'panama','sigatokadisease':'sigatoka','tungro':'tungrovirus','healthyleaf':'healthy','healthyrice':'healthy','sootymold':'sootymould'}
 EXT = {'.jpg','.jpeg','.png','.bmp'}
@@ -18,6 +17,24 @@ SPLITS = {'train','val','test'}
 
 def norm(s):
     return re.sub('[^a-z0-9]','',s.lower())
+
+def source_dir(cache,crop):
+    return cache/('BananaLSD_raw' if crop=='Banana' else crop)
+
+def download_banana(target):
+    from datasets import load_dataset, Image as HFImage
+    ds=load_dataset('Project-AgML/BananaLSD_leaf_disease_classification','raw',split='train')
+    if len(ds)!=937 or set(ds.features['label'].names)!={'healthy','cordana','pestalotiopsis','sigatoka'}:
+        raise ValueError('Unexpected BananaLSD raw dataset schema')
+    ds=ds.cast_column('image',HFImage(decode=False))
+    for i,row in enumerate(ds):
+        label=ds.features['label'].int2str(row['label'])
+        folder=target/label
+        folder.mkdir(parents=True,exist_ok=True)
+        image=row['image']
+        raw=image['bytes'] if image['bytes'] is not None else Path(image['path']).read_bytes()
+        (folder/f'{i:05d}.jpg').write_bytes(raw)
+    print('BananaLSD raw download complete: 937 rows',flush=True)
 
 def download(session, dataset, target, crop):
     target.mkdir(parents=True,exist_ok=True)
@@ -124,10 +141,7 @@ def plan(crop, raw):
         if len(matches)!=1:
             raise ValueError(f'Unmapped or ambiguous {crop} label: {p.relative_to(raw)}')
         key=matches.pop()
-        split_names=keys.intersection(SPLITS)
-        if crop=='Banana' and len(split_names)!=1:
-            raise ValueError('Banana source split missing or ambiguous: '+str(p))
-        split=next(iter(split_names)) if crop=='Banana' else 'pool'
+        split='pool'
         with Image.open(p) as im:
             im.verify()
         digest=hashlib.sha256(p.read_bytes()).hexdigest()
@@ -146,14 +160,11 @@ def plan(crop, raw):
             print(f'COUNT AUDIT {crop}/{key}: reported {expected}, found {actual}',flush=True)
         if abs(actual-expected)>max(10,round(expected*.10)):
             raise ValueError(f'{crop}/{key}: large count discrepancy ({expected} vs {actual}); review archive layout before training.')
-        if crop=='Banana':
-            sets={s:[(d,p) for d,p in buckets[key,s] if d not in conflicts] for s in SPLITS}
-        else:
-            items=list({d:p for d,p in buckets[key,'pool'] if d not in conflicts}.items())
-            items.sort()
-            random.Random(331).shuffle(items)
-            n=max(10,round(.15*len(items)))
-            sets={'val':items[:n],'test':items[n:2*n],'train':items[2*n:]}
+        items=list({d:p for d,p in buckets[key,'pool'] if d not in conflicts}.items())
+        items.sort()
+        random.Random(331).shuffle(items)
+        n=max(10,round(.15*len(items)))
+        sets={'val':items[:n],'test':items[n:2*n],'train':items[2*n:]}
         count_audit[key]['retained_by_split']={split:len(dict(items)) for split,items in sets.items()}
         for split,items in sets.items():
             unique=dict(items)
@@ -170,11 +181,13 @@ def main(data,cache):
     session.headers.update({'User-Agent':'AgroVision research dataset preparation/2.0'})
     all_rows=[]
     for crop,(dataset,_) in SOURCES.items():
-        raw=cache/crop
+        raw=source_dir(cache,crop)
         # Optional manual Download All ZIP: place at cache/<Crop>/ before running.
         marker=raw/'.download_complete'
         if not marker.exists():
-            if (raw/'manual.zip').is_file():
+            if crop=='Banana':
+                download_banana(raw)
+            elif (raw/'manual.zip').is_file():
                 print('Using manually supplied official archive:',crop,flush=True)
             else:
                 download(session,dataset,raw,crop)
@@ -190,10 +203,11 @@ def main(data,cache):
         if not dest.exists():
             shutil.copyfile(p,dest)
     report={'sources':{c:'https://doi.org/10.17632/'+d+'.1' for c,(d,_) in SOURCES.items()},
+            'banana_mirror':'https://huggingface.co/datasets/Project-AgML/BananaLSD_leaf_disease_classification',
             'license':'CC BY 4.0; retain source attribution',
-            'split_limitations':'Rice and mango use provisional image-level splits; capture groups and independent field generalization unverified. Banana published splits retained.',
-            'quarantine':{c:json.loads((cache/c/'quarantine_report.json').read_text()) for c in SOURCES},
-            'count_audit':{c:json.loads((cache/c/'count_audit.json').read_text()) for c in SOURCES},
+            'split_limitations':'All new crops use provisional image-level splits; capture groups and independent field generalization unverified.',
+            'quarantine':{c:json.loads((source_dir(cache,c)/'quarantine_report.json').read_text()) for c in SOURCES},
+            'count_audit':{c:json.loads((source_dir(cache,c)/'count_audit.json').read_text()) for c in SOURCES},
             'counts':dict(collections.Counter(s+'/'+label for s,label,_,_ in all_rows))}
     (cache/'new_crop_report.json').write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2),flush=True)
