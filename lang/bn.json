@@ -227,5 +227,7 @@
   "Optional Bengali text overrides the built-in Bengali guidance for this class.": "এই রোগের জন্য বাংলায় আলাদা তথ্য লিখলে আগে থেকে থাকা বাংলা পরামর্শের বদলে সেটি দেখাবে।",
   "Bangla description": "বাংলা বিবরণ",
   "Bangla symptoms": "বাংলা লক্ষণ",
-  "Bangla management": "বাংলা করণীয়"
+  "Bangla management": "বাংলা করণীয়",
+  "ADMIN": "অ্যাডমিন",
+  "No confidence score is available for a failed analysis.": "বিশ্লেষণ ব্যর্থ হওয়ায় আস্থার কোনো মান পাওয়া যায়নি।"
 }

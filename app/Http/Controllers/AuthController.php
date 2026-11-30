@@ -27,6 +27,10 @@ class AuthController extends Controller
         $credentials = $request->validate(['email'=>['required','email'],'password'=>['required','string']]);
         if (Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))) {
             $request->session()->regenerate();
+            if (in_array($request->session()->get('locale'), ['en', 'bn'], true)) {
+                $request->user()->language = $request->session()->get('locale');
+                $request->user()->save();
+            }
             return redirect()->intended(route('dashboard'));
         }
         return back()->withErrors(['email'=>__('The provided credentials do not match our records.')])->onlyInput('email');

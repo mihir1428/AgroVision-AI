@@ -24,12 +24,12 @@
 
         <div class="panel">
             <h2>{{ __('Confidence distribution') }}</h2>
-            <p>{{ __('High (85%+):') }} <strong>{{ $highConfidencePredictions }}</strong> · Moderate (65–84.9%): <strong>{{ $moderateConfidencePredictions }}</strong> · Low (&lt;65%): <strong>{{ $lowConfidencePredictions }}</strong></p>
+            <p>{{ __('{{ __('High (85%+):') }}') }} <strong>{{ $highConfidencePredictions }}</strong> · {{ __('Moderate (65–84.9%):') }} <strong>{{ $moderateConfidencePredictions }}</strong> · {{ __('Low (<65%):') }} <strong>{{ $lowConfidencePredictions }}</strong></p>
         </div>
 
         <div class="panel top-space">
             <h2>{{ __('User feedback') }}</h2>
-            <p>{{ __('Looks correct:') }} <strong>{{ $correctFeedback }}</strong> · Looks incorrect: <strong>{{ $incorrectFeedback }}</strong></p>
+            <p>{{ __('{{ __('Looks correct:') }}') }} <strong>{{ $correctFeedback }}</strong> · {{ __('Looks incorrect:') }} <strong>{{ $incorrectFeedback }}</strong></p>
         </div>
 
         <div class="panel top-space">

@@ -119,7 +119,7 @@
                     @elseif($isFailed)
                         <span>{{ __('Prediction confidence') }}</span>
                         <strong>—</strong>
-                        <small>No confidence score is available for a failed analysis.</small>
+                        <small>{{ __('No confidence score is available for a failed analysis.') }}</small>
                     @else
                         <span>{{ __('AI pipeline status') }}</span>
                         <strong class="processing-word">{{ __($isProcessing ? 'Processing' : 'Queued') }}</strong>
