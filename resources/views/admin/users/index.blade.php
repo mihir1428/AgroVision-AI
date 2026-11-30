@@ -6,9 +6,9 @@
     <div class="container">
         <div class="page-head">
             <div>
-                <span class="eyebrow">{{ __('ADMINISTRATION') }}</span>
+                
                 <h1>{{ __('User management') }}</h1>
-                <p>{{ __('Review accounts, block access, or permanently remove regular users.') }}</p>
+                
             </div>
             <x-back-link :href="route('admin.dashboard')" :label="__('Back to admin')" />
         </div>

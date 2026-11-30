@@ -1,0 +1,21 @@
+name: Laravel regression tests
+on:
+  pull_request:
+    branches: [deployment/render]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3, zip, gd, bcmath
+          coverage: none
+      - run: mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
+      - run: composer install --prefer-dist --no-interaction --no-progress
+      - run: php artisan view:cache
+      - run: php artisan test

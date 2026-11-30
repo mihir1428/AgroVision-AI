@@ -4,13 +4,23 @@
 <section class="section">
     <div class="container">
         <div class="page-head">
-            <div><span class="eyebrow">{{ __('SCAN HISTORY') }}</span><h1>{{ __('Your previous screenings') }}</h1></div>
+            <div><h1>{{ __('Scan History') }}</h1></div>
             <div class="page-actions"><x-back-link :href="route('dashboard')" :label="__('Back to dashboard')" /><a class="btn" href="{{ route('predictions.create') }}">{{ __('New scan') }}</a></div>
         </div>
 
-        <div class="panel table-wrap">
+        <form class="panel history-filters" method="GET" action="{{ route('predictions.index') }}">
+            <label>{{ __('Search scans') }}<input type="search" name="q" value="{{ request('q') }}" maxlength="150" placeholder="{{ __('Search crop or disease') }}"></label>
+            <label>{{ __('Status') }}<select name="status"><option value="">{{ __('All statuses') }}</option>
+                @foreach(['queued','processing','completed','failed'] as $status)
+                    <option value="{{ $status }}" @selected(request('status') === $status)>{{ __(ucfirst($status)) }}</option>
+                @endforeach
+            </select></label>
+            <button class="btn" type="submit">{{ __('Search') }}</button>
+            <a class="btn secondary" href="{{ route('predictions.index') }}">{{ __('Reset') }}</a>
+        </form>
+        <div class="panel table-wrap top-space">
             <table>
-                <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Result') }}</th><th>{{ __('Status') }}</th><th>{{ __('Confidence') }}</th><th>{{ __('Mode') }}</th><th></th></tr></thead>
+                <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Result') }}</th><th>{{ __('Status') }}</th><th>{{ __('Confidence') }}</th><th></th></tr></thead>
                 <tbody>
                 @forelse($predictions as $p)
                     <tr>
@@ -24,11 +34,11 @@
                                 {{ __('Waiting for AI result') }}
                             @endif
                         </td>
-                        <td><span class="badge status-{{ $p->status }}">{{ $p->statusLabel() }}</span></td>
+                        <td><span class="badge status-{{ $p->status }}">{{ $p->statusLabel() }}</span> @if($p->is_demo)<span class="badge orange">{{ __('Demo') }}</span>@endif</td>
                         <td>{{ $p->isCompleted() ? number_format($p->confidence*100,1).'%' : '—' }}</td>
-                        <td>@if($p->is_demo)<span class="badge orange">{{ __('Demo') }}</span>@else<span class="badge">{{ __('AI') }}</span>@endif</td>
+                        
                         <td class="actions-cell"><div class="table-actions">
-                            <a class="btn btn-sm secondary" href="{{ route('predictions.show',$p) }}">{{ __('Open') }}</a>
+                            <a class="btn btn-sm secondary" href="{{ route('predictions.show',$p) }}">{{ __('View result') }}</a>
                             <form method="POST" action="{{ route('predictions.destroy',$p) }}" onsubmit="return confirm('{{ __('Delete this scan?') }}')">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-danger">{{ __('Delete') }}</button>
@@ -36,7 +46,7 @@
                         </div></td>
                     </tr>
                 @empty
-                    <tr><td colspan="6">{{ __('No scans found.') }}</td></tr>
+                    <tr><td colspan="5">{{ __('No scans found.') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>

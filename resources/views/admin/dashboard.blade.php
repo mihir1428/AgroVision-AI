@@ -4,12 +4,13 @@
 <section class="section">
     <div class="container">
         <div class="page-head">
-            <div><span class="eyebrow">{{ __('ADMINISTRATION') }}</span><h1>{{ __('System dashboard') }}</h1></div>
+            <div><h1>{{ __('Admin Dashboard') }}</h1></div>
             <div class="page-actions">
                 <x-back-link :href="route('dashboard')" :label="__('Back to dashboard')" />
                 <a class="btn secondary" href="{{ route('admin.users.index') }}">{{ __('Manage users') }}</a>
-                <a class="btn secondary" href="{{ route('admin.diseases.index') }}">{{ __('Disease knowledge base') }}</a>
+                <a class="btn secondary" href="{{ route('admin.diseases.index') }}">{{ __('Manage Diseases') }}</a>
                 <a class="btn secondary" href="{{ route('admin.predictions.index') }}">{{ __('All predictions') }}</a>
+                <a class="btn secondary" href="{{ route('admin.evaluation') }}">{{ __('Model Evaluation') }}</a>
             </div>
         </div>
 
@@ -25,7 +26,11 @@
 
         <div class="panel">
             <h2>{{ __('Confidence distribution') }}</h2>
-            <p>{{ __('High (85%+):') }} <strong>{{ $highConfidencePredictions }}</strong> · {{ __('Moderate (65–84.9%):') }} <strong>{{ $moderateConfidencePredictions }}</strong> · {{ __('Low (<65%):') }} <strong>{{ $lowConfidencePredictions }}</strong></p>
+            @foreach([['High', $highConfidencePredictions, 'high'], ['Moderate', $moderateConfidencePredictions, 'moderate'], ['Low', $lowConfidencePredictions, 'low']] as [$label, $count, $band])
+                @php($percentage = $completedPredictions ? 100 * $count / $completedPredictions : 0)
+                <div class="analytics-row"><span>{{ __($label) }}</span><progress class="analytics-bar {{ $band }}" value="{{ $percentage }}" max="100" aria-label="{{ __($label) }}"></progress><strong>{{ $count }} · {{ number_format($percentage, 1) }}%</strong></div>
+            @endforeach
+            <p class="small">{{ __('Confidence is not model accuracy.') }}</p>
         </div>
 
         <div class="panel top-space">
