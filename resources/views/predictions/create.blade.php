@@ -16,6 +16,15 @@
         <div class="panel">
             <form method="POST" action="{{ route('predictions.store') }}" enctype="multipart/form-data">
                 @csrf
+                <label for="selected_crop">{{ __('Crop selection') }}</label>
+                <select id="selected_crop" name="selected_crop" aria-describedby="crop-help">
+                    <option value="">{{ __('Auto detect') }}</option>
+                    @foreach(\App\Support\PredictionSafety::cropOptions() as $key => $name)
+                        <option value="{{ $key }}" @selected(old('selected_crop') === $key)>{{ __($name) }}</option>
+                    @endforeach
+                </select>
+                <p id="crop-help" class="small">{{ __('If you know the crop, select it. We will flag disagreement instead of forcing a diagnosis.') }}</p>
+                @error('selected_crop')<p class="alert error">{{ $message }}</p>@enderror
                 <div class="drop">
                     <div class="drop-icon">🌿</div>
                     <h3>{{ __('Upload Leaf Image') }}</h3>
