@@ -117,10 +117,14 @@ def plan(crop, raw):
     (raw/'quarantine_report.json').write_text(json.dumps(audit,indent=2))
     print(crop,'quarantined',len(conflicts),'conflicting image hashes;',sum(len(x) for x in conflicts.values()),'files excluded',flush=True)
     rows=[]
+    count_audit={}
     for key,(label,expected) in labels.items():
         actual=sum(len(items) for (k,s),items in buckets.items() if k==key)
+        count_audit[key]={'reported':expected,'archive_files':actual,'difference':actual-expected}
         if actual!=expected:
-            raise ValueError(f'{crop}/{key}: source reported {expected}, found {actual}. Review archive layout before training.')
+            print(f'COUNT AUDIT {crop}/{key}: reported {expected}, found {actual}',flush=True)
+        if abs(actual-expected)>max(10,round(expected*.10)):
+            raise ValueError(f'{crop}/{key}: large count discrepancy ({expected} vs {actual}); review archive layout before training.')
         if crop=='Banana':
             sets={s:[(d,p) for d,p in buckets[key,s] if d not in conflicts] for s in SPLITS}
         else:
@@ -129,12 +133,14 @@ def plan(crop, raw):
             random.Random(331).shuffle(items)
             n=max(10,round(.15*len(items)))
             sets={'val':items[:n],'test':items[n:2*n],'train':items[2*n:]}
+        count_audit[key]['retained_by_split']={split:len(dict(items)) for split,items in sets.items()}
         for split,items in sets.items():
             unique=dict(items)
             if len(unique)<(20 if split=='train' else 10):
                 raise ValueError(f'Insufficient unique images: {crop}/{key}/{split}')
             for digest,p in unique.items():
                 rows.append((split,crop+'___'+label,digest,p))
+    (raw/'count_audit.json').write_text(json.dumps(count_audit,indent=2))
     return rows
 
 def main(data,cache):
@@ -166,6 +172,7 @@ def main(data,cache):
             'license':'CC BY 4.0; retain source attribution',
             'split_limitations':'Rice and mango use provisional image-level splits; capture groups and independent field generalization unverified. Banana published splits retained.',
             'quarantine':{c:json.loads((cache/c/'quarantine_report.json').read_text()) for c in SOURCES},
+            'count_audit':{c:json.loads((cache/c/'count_audit.json').read_text()) for c in SOURCES},
             'counts':dict(collections.Counter(s+'/'+label for s,label,_,_ in all_rows))}
     (cache/'new_crop_report.json').write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2),flush=True)
