@@ -20,9 +20,9 @@
         </div>
 
         <div class="panel">
-            <div class="panel-head"><h2>{{ __('Recent scans') }}</h2><a href="{{ route('predictions.index') }}">{{ __('View all') }}</a></div>
+            <div class="panel-head"><h2>{{ __('Recent scans') }}</h2><a class="btn btn-sm secondary" href="{{ route('predictions.index') }}">{{ __('View all') }}</a></div>
             @forelse($recent as $item)
-                <a class="history-row" href="{{ route('predictions.show',$item) }}">
+                <div class="history-row history-row-actions">
                     <div>
                         <strong>
                             @if($item->isCompleted())
@@ -35,8 +35,8 @@
                         </strong>
                         <span>{{ $item->created_at->format('d M Y, h:i A') }} · {{ $item->statusLabel() }}</span>
                     </div>
-                    <b>{{ $item->isCompleted() ? number_format($item->confidence*100,1).'%' : '—' }}</b>
-                </a>
+                    <div class="row-trailing"><b>{{ $item->isCompleted() ? number_format($item->confidence*100,1).'%' : '—' }}</b><a class="btn btn-sm secondary" href="{{ route('predictions.show',$item) }}">{{ __('View result') }}</a></div>
+                </div>
             @empty
                 <p>{{ __('No scans yet. Upload your first leaf image.') }}</p>
             @endforelse
