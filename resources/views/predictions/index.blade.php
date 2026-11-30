@@ -17,11 +17,11 @@
                         <td>{{ $p->created_at->format('d M Y H:i') }}</td>
                         <td>
                             @if($p->isCompleted())
-                                {{ $p->disease?->crop_name ?? 'Supported class' }} · {{ $p->disease?->disease_name ?? $p->predicted_class }}
+                                {{ \App\Support\LocalizedDisease::name($p->disease, $p->predicted_class) }}
                             @elseif($p->isFailed())
-                                Analysis failed
+                                {{ __('Analysis failed') }}
                             @else
-                                Waiting for AI result
+                                {{ __('Waiting for AI result') }}
                             @endif
                         </td>
                         <td><span class="badge status-{{ $p->status }}">{{ $p->statusLabel() }}</span></td>
@@ -29,7 +29,7 @@
                         <td>@if($p->is_demo)<span class="badge orange">{{ __('Demo') }}</span>@else<span class="badge">{{ __('AI') }}</span>@endif</td>
                         <td class="actions-cell">
                             <a href="{{ route('predictions.show',$p) }}">{{ __('Open') }}</a>
-                            <form method="POST" action="{{ route('predictions.destroy',$p) }}" class="inline" onsubmit="return confirm('Delete this scan?')">
+                            <form method="POST" action="{{ route('predictions.destroy',$p) }}" class="inline" onsubmit="return confirm('{{ __('Delete this scan?') }}')">
                                 @csrf @method('DELETE')
                                 <button class="link-button danger">{{ __('Delete') }}</button>
                             </form>

@@ -56,8 +56,8 @@
             </form>
             <div class="notice">
                 <strong>{{ __('Important:') }}</strong>
-                This system provides preliminary AI screening for supported classes.
-                It does not replace laboratory diagnosis or professional agricultural advice.
+                {{ __('This system provides preliminary AI screening for supported classes.') }}
+                {{ __('It does not replace laboratory diagnosis or professional agricultural advice.') }}
             </div>
         </div>
     </div>
@@ -125,7 +125,7 @@
         previewUrl = URL.createObjectURL(file);
         preview.src = previewUrl;
         previewWrap.classList.remove('hidden');
-        selectedName.textContent = file.name || 'Leaf photo selected';
+        selectedName.textContent = file.name || @json(__('Leaf photo selected'));
     }
 
     gallery.addEventListener('change', function () {

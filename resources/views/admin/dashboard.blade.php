@@ -37,7 +37,7 @@
             @forelse($recent as $p)
                 <div class="history-row">
                     <div>
-                        <strong>{{ $p->user->email }} — {{ $p->disease?->disease_name ?? ($p->isCompleted() ? $p->predicted_class : $p->statusLabel()) }}</strong>
+                        <strong>{{ $p->user->email }} — {{ $p->isCompleted() ? \App\Support\LocalizedDisease::name($p->disease, $p->predicted_class) : $p->statusLabel() }}</strong>
                         <span>{{ $p->created_at->format('d M Y H:i') }} · {{ $p->statusLabel() }}</span>
                     </div>
                     <b>{{ $p->isCompleted() ? number_format($p->confidence*100,1).'%' : '—' }}</b>

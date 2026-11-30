@@ -46,7 +46,7 @@
                             </td>
                             <td>
                                 <span class="badge {{ $user->is_active ? '' : 'orange' }}">
-                                    {{ $user->is_active ? 'Active' : 'Blocked' }}
+                                    {{ __($user->is_active ? 'Active' : 'Blocked') }}
                                 </span>
                             </td>
                             <td>{{ $user->predictions_count }}</td>
@@ -56,23 +56,23 @@
                                 @else
                                     <div class="actions">
                                         <form method="POST" action="{{ route('admin.users.status', $user) }}"
-                                              onsubmit="return confirm('Change this user account status?')">
+                                              onsubmit="return confirm('{{ __('Change this user account status?') }}')">
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="is_active" value="{{ $user->is_active ? '0' : '1' }}">
                                             <button class="btn btn-sm secondary" type="submit">
-                                                {{ $user->is_active ? 'Block' : 'Unblock' }}
+                                                {{ __($user->is_active ? 'Block' : 'Unblock') }}
                                             </button>
                                         </form>
                                         <details>
                                             <summary class="danger">{{ __('Delete') }}</summary>
                                             <p class="small">{{ __('Permanent deletion also removes this user\'s scans, feedback, notifications and uploaded images.') }}</p>
                                             <form method="POST" action="{{ route('admin.users.destroy', $user) }}"
-                                                  onsubmit="return confirm('Permanently delete this user and their data? This cannot be undone.')">
+                                                  onsubmit="return confirm('{{ __('Permanently delete this user and their data? This cannot be undone.') }}')">
                                                 @csrf
                                                 @method('DELETE')
                                                 <label>
-                                                    Type {{ $user->email }} to confirm
+                                                    {{ __('Type :email to confirm', ['email' => $user->email]) }}
                                                     <input type="email" name="confirm_email" required autocomplete="off" placeholder="{{ __('Exact email address') }}">
                                                 </label>
                                                 <button type="submit" class="btn btn-sm">{{ __('Delete permanently') }}</button>

@@ -6,7 +6,7 @@
         <div class="page-head">
             <div>
                 <span class="eyebrow">{{ __('YOUR WORKSPACE') }}</span>
-                <h1>Hello, {{ auth()->user()->name }}</h1>
+                <h1>{{ __('Hello, :name', ['name' => auth()->user()->name]) }}</h1>
                 <p>{{ __('Upload a leaf photo or review your previous AI screenings.') }}</p>
             </div>
             <a class="btn" href="{{ route('predictions.create') }}">{{ __('+ New scan') }}</a>
@@ -26,11 +26,11 @@
                     <div>
                         <strong>
                             @if($item->isCompleted())
-                                {{ $item->disease?->crop_name ?? 'Supported class' }} · {{ $item->disease?->disease_name ?? $item->predicted_class }}
+                                {{ \App\Support\LocalizedDisease::name($item->disease, $item->predicted_class) }}
                             @elseif($item->isFailed())
-                                Analysis failed
+                                {{ __('Analysis failed') }}
                             @else
-                                Analysis {{ $item->status }}
+                                {{ __('Analysis :status', ['status' => __($item->status)]) }}
                             @endif
                         </strong>
                         <span>{{ $item->created_at->format('d M Y, h:i A') }} · {{ $item->statusLabel() }}</span>

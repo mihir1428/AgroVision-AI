@@ -27,11 +27,11 @@
                 <span class="eyebrow">{{ __('ANALYSIS RESULT') }}</span>
 
                 @if($isCompleted)
-                    <h1>{{ $isLowConfidence ? 'Possible match · ' : '' }}{{ $prediction->disease?->crop_name ?? 'Supported class' }} · {{ $prediction->disease?->disease_name ?? str_replace(['___','_'], [' · ',' '], $prediction->predicted_class) }}</h1>
+                    <h1>{{ $isLowConfidence ? __('Possible match · ') : '' }}{{ \App\Support\LocalizedDisease::name($prediction->disease, $prediction->predicted_class) }}</h1>
                 @elseif($isFailed)
                     <h1>{{ __('Analysis could not be completed') }}</h1>
                 @else
-                    <h1>{{ $isProcessing ? 'Analyzing your leaf image' : 'Leaf image queued' }}</h1>
+                    <h1>{{ __($isProcessing ? 'Analyzing your leaf image' : 'Leaf image queued') }}</h1>
                 @endif
 
                 <p id="predictionStatusText">{{ $prediction->statusLabel() }}</p>
@@ -42,7 +42,7 @@
 
         @if($prediction->is_demo)
             <div class="alert warning">
-                <strong>{{ __('Development demo result:') }}</strong> this prediction came from the deterministic fallback, not the trained CNN.
+                <strong>{{ __('Development demo result:') }}</strong> {{ __('this prediction came from the deterministic fallback, not the trained CNN.') }}
                 Start the included AI service and set <code>AI_ALLOW_DEMO_FALLBACK=false</code> {{ __('before evaluation or presentation.') }}
             </div>
         @endif
@@ -59,14 +59,14 @@
 
         @if($hasCloseAlternative)
             <div class="alert warning">
-                <strong>{{ __('Close alternative detected.') }}</strong> The top two predictions are only {{ number_format($topGap * 100, 1) }} percentage points apart. Consider another image or expert confirmation if the visible symptoms are unclear.
+                <strong>{{ __('Close alternative detected.') }}</strong> {{ __('The top two predictions are only :gap percentage points apart. Consider another image or expert confirmation if the visible symptoms are unclear.', ['gap' => number_format($topGap * 100, 1)]) }}
             </div>
         @endif
 
         @if($isFailed)
             <div class="alert error">
                 <strong>{{ __('The AI service could not finish this analysis.') }}</strong>
-                The image is still saved, so you can retry without uploading it again.
+                {{ __('The image is still saved, so you can retry without uploading it again.') }}
                 @if(config('app.debug') && $prediction->failure_reason)
                     <div class="small top-space-sm"><code>{{ $prediction->failure_reason }}</code></div>
                 @endif
@@ -89,7 +89,7 @@
                     @if($isCompleted)
                         @forelse($prediction->top_predictions ?? [] as $candidate)
                             <div class="score-row">
-                                <span>{{ str_replace(['___', '_'], [' · ', ' '], $candidate['class'] ?? 'Unknown') }}</span>
+                                <span>{{ \App\Support\LocalizedDisease::name(null, $candidate['class'] ?? 'Unknown') }}</span>
                                 <b>{{ number_format(($candidate['confidence'] ?? 0) * 100, 1) }}%</b>
                             </div>
                         @empty
@@ -112,9 +112,9 @@
                         <span>{{ __('Prediction confidence') }}</span>
                         <strong>{{ number_format($prediction->confidence * 100, 1) }}%</strong>
                         <div class="bar"><i style="width: {{ min(100, $prediction->confidence * 100) }}%"></i></div>
-                        <small>{{ $prediction->confidence_label }} · Model: {{ $prediction->model_version ?: 'unknown' }}</small>
+                        <small>{{ __($prediction->confidence_label) }} · {{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</small>
                         @if($rankedPredictions->count() > 1)
-                            <small class="confidence-detail">Top-2 separation: {{ number_format($topGap * 100, 1) }} percentage points</small>
+                            <small class="confidence-detail">{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</small>
                         @endif
                     @elseif($isFailed)
                         <span>{{ __('Prediction confidence') }}</span>
@@ -122,7 +122,7 @@
                         <small>No confidence score is available for a failed analysis.</small>
                     @else
                         <span>{{ __('AI pipeline status') }}</span>
-                        <strong class="processing-word">{{ $isProcessing ? 'Processing' : 'Queued' }}</strong>
+                        <strong class="processing-word">{{ __($isProcessing ? 'Processing' : 'Queued') }}</strong>
                         <div class="bar indeterminate"><i></i></div>
                         <small>{{ __('The page will update automatically when the result is ready.') }}</small>
                     @endif
@@ -137,19 +137,19 @@
                         @endif
 
                         <h3>{{ __('Description') }}</h3>
-                        <p>{{ $prediction->disease->description }}</p>
+                        <p>{{ \App\Support\LocalizedDisease::field($prediction->disease, 'description') }}</p>
 
                         <h3>{{ __('Common symptoms') }}</h3>
-                        <p>{{ $prediction->disease->symptoms }}</p>
+                        <p>{{ \App\Support\LocalizedDisease::field($prediction->disease, 'symptoms') }}</p>
 
                         <h3>{{ __('Likely cause') }}</h3>
-                        <p>{{ $prediction->disease->cause ?: 'Cause information is not available for this class.' }}</p>
+                        <p>{{ \App\Support\LocalizedDisease::field($prediction->disease, 'cause') ?: __('Cause information is not available for this class.') }}</p>
 
                         <h3>{{ __('Prevention') }}</h3>
-                        <p>{{ $prediction->disease->prevention }}</p>
+                        <p>{{ \App\Support\LocalizedDisease::field($prediction->disease, 'prevention') }}</p>
 
                         <h3>{{ __('Recommended actions') }}</h3>
-                        <p>{{ $prediction->disease->management }}</p>
+                        <p>{{ \App\Support\LocalizedDisease::field($prediction->disease, 'management') }}</p>
 
                         <div class="notice">
                             {{ __('This is an AI-based preliminary screening result. It does not replace field inspection, laboratory diagnosis, or advice from a qualified agricultural professional.') }}
@@ -157,11 +157,11 @@
                     </div>
                 @elseif($isCompleted)
                     <div class="alert warning top-space">
-                        {{ __('No active knowledge-base record matches') }} <code>{{ $prediction->predicted_class }}</code>. Ask an administrator to map this model class.
+                        {{ __('No active knowledge-base record matches') }} <code>{{ $prediction->predicted_class }}</code>. {{ __('Ask an administrator to map this model class.') }}
                     </div>
                 @elseif($isPending)
                     <div class="alert warning top-space" id="processingNotice">
-                        {{ $isProcessing ? 'AI analysis is currently processing.' : 'The scan is waiting in the processing queue.' }} Please keep this page open; realtime updates and a polling fallback are active.
+                        {{ __($isProcessing ? 'AI analysis is currently processing.' : 'The scan is waiting in the processing queue.') }} {{ __('Please keep this page open; realtime updates and a polling fallback are active.') }}
                     </div>
                 @endif
 
