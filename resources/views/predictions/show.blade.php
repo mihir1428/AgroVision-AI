@@ -40,7 +40,7 @@
     <div class="container">
         <div class="page-head">
             <div>
-                <span class="eyebrow">{{ __('ANALYSIS RESULT') }}</span>
+                
 
                 @if($isCompleted)
                     <h1>{{ $isLowConfidence ? __('Possible match · ') : '' }}{{ \App\Support\LocalizedDisease::name($prediction->disease, $prediction->predicted_class) }}</h1>
@@ -72,11 +72,11 @@
 
         @if($isLowConfidence)
             <div class="alert warning">
-                <strong>{{ __('Low-confidence result.') }}</strong> {{ __('Treat this as a possible match, not a diagnosis. Take another clear photo of one leaf in good light and compare the result with visible field symptoms before taking action.') }}
+                <strong>{{ __('Low-confidence result.') }}</strong> {{ __('Possible match only. Retake a clear leaf photo and verify symptoms before acting.') }}
             </div>
         @elseif($isModerateConfidence)
             <div class="alert info">
-                <strong>{{ __('Moderate-confidence result.') }}</strong> {{ __('The model found a reasonable match, but field symptoms and the alternative predictions should still be checked.') }}
+                <strong>{{ __('Moderate-confidence result.') }}</strong> {{ __('Check visible symptoms and alternative predictions.') }}
             </div>
         @endif
 
@@ -105,18 +105,18 @@
         @if($isCompleted)
             <section class="pipeline-summary" aria-label="{{ __('Crop-first analysis') }}">
                 <div class="pipeline-step">
-                    <span class="pipeline-stage">{{ __('Stage 1 · Plant identification') }}</span>
+                    <span class="pipeline-stage">{{ __('Plant Identification') }}</span>
                     <h2>{{ $selectedPlant }}</h2>
                     @if($isCropFirst)
                         <p>{{ __('Estimated plant probability') }}: <strong>{{ number_format($plantConfidence * 100, 1) }}%</strong></p>
-                        <small>{{ __('Derived by adding the model probabilities for all classes of this crop.') }}</small>
+                        
                     @else
                         <p>{{ __('Plant inferred from the original winning crop–disease class.') }}</p>
                     @endif
                 </div>
                 <div class="pipeline-arrow" aria-hidden="true">→</div>
                 <div class="pipeline-step">
-                    <span class="pipeline-stage">{{ __('Stage 2 · Disease classification') }}</span>
+                    <span class="pipeline-stage">{{ __('Disease Detection') }}</span>
                     <h2>{{ \App\Support\LocalizedDisease::name($prediction->disease, $prediction->predicted_class) }}</h2>
                     @if($isCropFirst)
                         <p>{{ __('Probability within identified plant') }}: <strong>{{ number_format($diseaseConfidence * 100, 1) }}%</strong></p>
@@ -125,7 +125,7 @@
                     @endif
                 </div>
             </section>
-            <p class="pipeline-disclaimer">{{ __('Plant and disease stages are calculated from one trained 18-class model, not separate plant and disease models. Probabilities are estimates, not a diagnosis.') }}</p>
+            <details class="model-details"><summary>{{ __('Model Details') }}</summary><p>{{ __('Plant and disease scores come from one joint model, not separate models. Scores are estimates, not a diagnosis.') }}</p><p>{{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</p>@if($rankedPredictions->count() > 1)<p>{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</p>@endif</details>
         @endif
 
         <div class="result-grid">
@@ -163,16 +163,11 @@
             <div>
                 <div class="confidence-card {{ $isPending ? 'processing-card' : '' }}">
                     @if($isCompleted)
-                        <span>{{ __('Combined plant and disease probability') }}</span>
+                        <span>{{ __('Model Confidence') }}</span>
                         <strong>{{ number_format($prediction->confidence * 100, 1) }}%</strong>
                         <div class="bar"><i style="width: {{ min(100, $prediction->confidence * 100) }}%"></i></div>
-                        <small>{{ __($prediction->confidence_label) }} · {{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</small>
-                        @if($isCropFirst)
-                            <small class="confidence-detail">{{ __('Plant estimate') }}: {{ number_format($plantConfidence * 100, 1) }}% · {{ __('Disease within plant') }}: {{ number_format($diseaseConfidence * 100, 1) }}%</small>
-                        @endif
-                        @if($rankedPredictions->count() > 1)
-                            <small class="confidence-detail">{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</small>
-                        @endif
+                        <small>{{ __($prediction->confidence_label) }}</small>
+
                     @elseif($isFailed)
                         <span>{{ __('Prediction confidence') }}</span>
                         <strong>—</strong>
@@ -187,7 +182,7 @@
 
                 @if($isCompleted && $prediction->disease)
                     <div class="panel top-space">
-                        <h2>{{ __('About this result') }}</h2>
+                        <h2>{{ __('Disease Information') }}</h2>
 
                         @if($prediction->disease->scientific_name)
                             <p class="scientific-name"><em>{{ $prediction->disease->scientific_name }}</em></p>
@@ -224,7 +219,7 @@
 
                 @if($isCompleted && $prediction->user_id === auth()->id())
                     <div class="panel top-space">
-                        <h3>{{ __('Was this prediction useful?') }}</h3>
+                        <h3>{{ __('Does this result look correct?') }}</h3>
                         <form method="POST" action="{{ route('feedback.store', $prediction) }}">
                             @csrf
                             <div class="radio-row">
