@@ -44,6 +44,11 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
         Route::get('/', AdminDashboardController::class)->name('dashboard');
+        Route::get('evaluation', function () {
+            $path = resource_path('data/model-evaluation.json');
+            $metrics = is_file($path) ? json_decode(file_get_contents($path), true) : null;
+            return view('admin.evaluation', compact('metrics'));
+        })->name('evaluation');
         Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
         Route::patch('users/{user}/status', [AdminUserController::class, 'setStatus'])->name('users.status');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
