@@ -56,11 +56,25 @@ class PredictionController extends Controller
 
     public function index(Request $request): View
     {
-        $predictions = $request->user()
-            ->predictions()
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:150'],
+            'status' => ['nullable', 'in:queued,processing,completed,failed'],
+        ]);
+        $search = trim($filters['q'] ?? '');
+        $status = $filters['status'] ?? '';
+        $predictions = $request->user()->predictions()
             ->with(['disease', 'feedback'])
-            ->latest()
-            ->paginate(10);
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('predicted_class', 'like', '%'.$search.'%')
+                        ->orWhereHas('disease', function ($query) use ($search) {
+                            $query->where('crop_name', 'like', '%'.$search.'%')
+                                ->orWhere('disease_name', 'like', '%'.$search.'%');
+                        });
+                });
+            })
+            ->when($status !== '', fn ($query) => $query->where('status', $status))
+            ->latest()->paginate(10)->withQueryString();
 
         return view('predictions.index', compact('predictions'));
     }
