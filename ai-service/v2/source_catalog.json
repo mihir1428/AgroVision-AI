@@ -1,0 +1,45 @@
+{
+  "rice": {
+    "url": "https://data.mendeley.com/datasets/kx9rx8p2mz/1",
+    "license": "CC BY 4.0",
+    "reported_images": 1555,
+    "labels": [
+      "Healthy",
+      "Bacterial Leaf Blight",
+      "Brown Spot",
+      "Tungro Virus"
+    ],
+    "note": "Field dataset; inspect metadata and capture groups before creating splits."
+  },
+  "mango": {
+    "url": "https://data.mendeley.com/datasets/7ghdbftp54/1",
+    "license": "CC BY 4.0",
+    "reported_processed_images": 2336,
+    "labels": [
+      "Anthracnose",
+      "Bacterial Canker",
+      "Cutting Weevil",
+      "Die Back",
+      "Gall Midge",
+      "Powdery Mildew",
+      "Sooty Mould",
+      "Healthy"
+    ],
+    "note": "Use processed images only, exclude 12,730 published augmented images. Inspect capture group metadata before splitting."
+  },
+  "banana": {
+    "url": "https://data.mendeley.com/datasets/wzshm7ky49/1",
+    "license": "CC BY 4.0",
+    "reported_images": 2638,
+    "labels": [
+      "Healthy",
+      "Panama Disease",
+      "Sigatoka Disease"
+    ],
+    "note": "Preserve published train/val/test split. Test for duplicates; distinguish leaf symptoms from confirmed pathogens."
+  },
+  "jackfruit": {
+    "url": "https://data.mendeley.com/datasets/94srbmydkw/2",
+    "note": "Source metadata located, archive and license not verified; do not import until reviewed."
+  }
+}
