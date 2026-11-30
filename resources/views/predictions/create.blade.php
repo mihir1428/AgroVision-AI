@@ -1,14 +1,14 @@
 @extends('layouts.app')
-@section('title', 'Scan Leaf')
+@section('title', __('Scan Leaf'))
 
 @section('content')
 <section class="section">
     <div class="container narrow-wide">
         <div class="page-head">
             <div>
-                <span class="eyebrow">AI DISEASE SCREENING</span>
-                <h1>Scan a crop leaf</h1>
-                <p>Use one clear leaf as the main subject. Good light and limited background clutter usually help classification.</p>
+                <span class="eyebrow">{{ __('AI DISEASE SCREENING') }}</span>
+                <h1>{{ __('Scan a crop leaf') }}</h1>
+                <p>{{ __('Use one clear leaf as the main subject. Good light and limited background clutter usually help classification.') }}</p>
             </div>
         </div>
 
@@ -17,15 +17,15 @@
                 @csrf
                 <div class="drop">
                     <div class="drop-icon">🌿</div>
-                    <h3>Choose a leaf image</h3>
-                    <p>Upload from your gallery or take a new photo with your camera.</p>
+                    <h3>{{ __('Choose a leaf image') }}</h3>
+                    <p>{{ __('Upload from your gallery or take a new photo with your camera.') }}</p>
 
                     <div class="leaf-image-source-options">
                         <label for="gallery_image" class="btn secondary leaf-image-source-button">
-                            🖼️ Choose from Gallery
+                            🖼️ {{ __('Choose from Gallery') }}
                         </label>
                         <label for="camera_image" class="btn leaf-image-source-button">
-                            📷 Take Photo
+                            📷 {{ __('Take Photo') }}
                         </label>
                     </div>
 
@@ -45,19 +45,19 @@
                         accept="image/jpeg,image/png,image/webp"
                         capture="environment"
                     >
-                    <p class="small" id="selectedImageName" aria-live="polite">No image selected · JPG, PNG, WebP · maximum 8 MB</p>
+                    <p class="small" id="selectedImageName" aria-live="polite">{{ __('No image selected · JPG, PNG, WebP · maximum 8 MB') }}</p>
                 </div>
 
                 <div id="previewWrap" class="preview-wrap hidden">
                     <img id="preview" alt="Selected leaf image preview">
                 </div>
 
-                <button class="btn full" type="submit">Analyze disease</button>
+                <button class="btn full" type="submit">{{ __('Analyze disease') }}</button>
             </form>
             <div class="notice">
-                <strong>Important:</strong>
-                This system provides preliminary AI screening for supported classes.
-                It does not replace laboratory diagnosis or professional agricultural advice.
+                <strong>{{ __('Important:') }}</strong>
+                {{ __('This system provides preliminary AI screening for supported classes.') }}
+                {{ __('It does not replace laboratory diagnosis or professional agricultural advice.') }}
             </div>
         </div>
     </div>
@@ -125,7 +125,7 @@
         previewUrl = URL.createObjectURL(file);
         preview.src = previewUrl;
         previewWrap.classList.remove('hidden');
-        selectedName.textContent = file.name || 'Leaf photo selected';
+        selectedName.textContent = file.name || @json(__('Leaf photo selected'));
     }
 
     gallery.addEventListener('change', function () {

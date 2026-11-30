@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'AgroVision AI')</title>
     <link rel="stylesheet" href="/css/app.css">
+    <style>.language-switch{display:inline-flex;align-items:center;margin:0}.language-button{border:1px solid #b5c7b8;border-radius:999px;background:white;color:#176b3a;padding:7px 12px;white-space:nowrap;cursor:pointer;font:inherit;font-size:.83rem;font-weight:750}.language-button:focus-visible{outline:3px solid #239052}.nav-links{flex-wrap:wrap}.nav-inner{min-height:72px;height:auto;padding-top:8px;padding-bottom:8px}</style>
 </head>
 <body>
 <nav class="nav">
@@ -13,13 +14,17 @@
         <a class="brand" href="{{ route('home') }}"><span class="leaf">◉</span> AgroVision AI</a>
 
         <div class="nav-links">
+            <form class="language-switch" method="POST" action="{{ route('language.switch', app()->getLocale() === 'bn' ? 'en' : 'bn') }}">
+                @csrf
+                <button class="language-button" type="submit" aria-label="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}">🌐 {{ app()->getLocale() === 'bn' ? 'English' : 'বাংলা' }}</button>
+            </form>
             @auth
-                <a href="{{ route('dashboard') }}">Dashboard</a>
-                <a href="{{ route('predictions.create') }}">Scan Leaf</a>
-                <a href="{{ route('predictions.index') }}">History</a>
+                <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
+                <a href="{{ route('predictions.create') }}">{{ __('Scan Leaf') }}</a>
+                <a href="{{ route('predictions.index') }}">{{ __('History') }}</a>
 
                 @if(auth()->user()->is_admin)
-                    <a href="{{ route('admin.dashboard') }}">Admin</a>
+                    <a href="{{ route('admin.dashboard') }}">{{ __('Admin') }}</a>
                 @endif
 
                 <div class="notification-wrap" id="notificationWrap">
@@ -32,11 +37,11 @@
 
                     <div class="notification-menu hidden" id="notificationMenu">
                         <div class="notification-menu-head">
-                            <strong>Notifications</strong>
+                            <strong>{{ __('Notifications') }}</strong>
                             @if($unreadNotificationCount > 0)
                                 <form method="POST" action="{{ route('notifications.read-all') }}">
                                     @csrf
-                                    <button class="link-button small-link">Mark all read</button>
+                                    <button class="link-button small-link">{{ __('Mark all read') }}</button>
                                 </form>
                             @endif
                         </div>
@@ -49,12 +54,12 @@
                                     href="{{ $data['url'] ?? route('dashboard') }}"
                                     data-notification-id="{{ $notification->id }}"
                                 >
-                                    <strong>{{ $data['title'] ?? 'AgroVision update' }}</strong>
-                                    <span>{{ $data['message'] ?? '' }}</span>
+                                    <strong>{{ __($data['title'] ?? 'AgroVision update') }}</strong>
+                                    <span>{{ \App\Support\LocalizedNotification::message($data) }}</span>
                                     <small>{{ $notification->created_at?->diffForHumans() }}</small>
                                 </a>
                             @empty
-                                <div class="notification-empty" id="notificationEmpty">No notifications yet.</div>
+                                <div class="notification-empty" id="notificationEmpty">{{ __('No notifications yet.') }}</div>
                             @endforelse
                         </div>
                     </div>
@@ -62,11 +67,11 @@
 
                 <form method="POST" action="{{ route('logout') }}" class="inline">
                     @csrf
-                    <button class="link-button">Logout</button>
+                    <button class="link-button">{{ __('Logout') }}</button>
                 </form>
             @else
-                <a href="{{ route('login') }}">Login</a>
-                <a class="btn btn-sm" href="{{ route('register') }}">Create account</a>
+                <a href="{{ route('login') }}">{{ __('Login') }}</a>
+                <a class="btn btn-sm" href="{{ route('register') }}">{{ __('Create account') }}</a>
             @endauth
         </div>
     </div>
@@ -80,7 +85,7 @@
     @if($errors->any())
         <div class="container">
             <div class="alert error">
-                <strong>Please fix the following:</strong>
+                <strong>{{ __('Please fix the following:') }}</strong>
                 <ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
         </div>
@@ -166,7 +171,7 @@
         item.dataset.notificationId = notification.id || '';
 
         const title = document.createElement('strong');
-        title.textContent = notification.title || 'AgroVision update';
+        title.textContent = notification.title || @json(__('AgroVision update'));
 
         const message = document.createElement('span');
         message.textContent = notification.message || '';
@@ -202,7 +207,7 @@
                 item.dataset.notificationId = notification.id || '';
 
                 const title = document.createElement('strong');
-                title.textContent = notification.title || 'AgroVision update';
+                title.textContent = notification.title || @json(__('AgroVision update'));
                 const message = document.createElement('span');
                 message.textContent = notification.message || '';
                 const time = document.createElement('small');
@@ -214,7 +219,7 @@
                 const empty = document.createElement('div');
                 empty.id = 'notificationEmpty';
                 empty.className = 'notification-empty';
-                empty.textContent = 'No notifications yet.';
+                empty.textContent = @json(__('No notifications yet.'));
                 items.push(empty);
             }
             list.replaceChildren(...items);

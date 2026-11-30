@@ -18,8 +18,8 @@ class NotificationController extends Controller
 
                 return [
                     'id' => $notification->id,
-                    'title' => (string) ($data['title'] ?? 'AgroVision update'),
-                    'message' => (string) ($data['message'] ?? ''),
+                    'title' => __((string) ($data['title'] ?? 'AgroVision update')),
+                    'message' => \App\Support\LocalizedNotification::message($data),
                     'url' => (string) ($data['url'] ?? '/dashboard'),
                     'time' => $notification->created_at?->diffForHumans(),
                     'read' => $notification->read_at !== null,
@@ -56,6 +56,6 @@ class NotificationController extends Controller
     {
         $request->user()->unreadNotifications->markAsRead();
 
-        return back()->with('success', 'Notifications marked as read.');
+        return back()->with('success', __('Notifications marked as read.'));
     }
 }

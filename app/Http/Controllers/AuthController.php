@@ -17,19 +17,23 @@ class AuthController extends Controller
             'email' => ['required','email','max:150','unique:users,email'],
             'password' => ['required','confirmed', Password::min(8)],
         ]);
-        $user = User::create(['name'=>$data['name'],'email'=>$data['email'],'password'=>$data['password'],'language'=>'en']);
+        $user = User::create(['name'=>$data['name'],'email'=>$data['email'],'password'=>$data['password'],'language'=>app()->getLocale()]);
         Auth::login($user);
         $request->session()->regenerate();
-        return redirect()->route('dashboard')->with('success', 'Account created successfully.');
+        return redirect()->route('dashboard')->with('success', __('Account created successfully.'));
     }
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate(['email'=>['required','email'],'password'=>['required','string']]);
         if (Auth::attempt([...$credentials, 'is_active' => true], $request->boolean('remember'))) {
             $request->session()->regenerate();
+            if (in_array($request->session()->get('locale'), ['en', 'bn'], true)) {
+                $request->user()->language = $request->session()->get('locale');
+                $request->user()->save();
+            }
             return redirect()->intended(route('dashboard'));
         }
-        return back()->withErrors(['email'=>'The provided credentials do not match our records.'])->onlyInput('email');
+        return back()->withErrors(['email'=>__('The provided credentials do not match our records.')])->onlyInput('email');
     }
     public function logout(Request $request): RedirectResponse
     {
