@@ -35,7 +35,7 @@
                             @endif
                         </td>
                         <td><span class="badge status-{{ $p->status }}">{{ $p->statusLabel() }}</span> @if($p->is_demo)<span class="badge orange">{{ __('Demo') }}</span>@endif</td>
-                        <td>{{ $p->isCompleted() ? number_format($p->confidence*100,1).'%' : '—' }}</td>
+                        <td>{{ $p->isCompleted() && !$p->isInconclusive() ? number_format($p->confidence*100,1).'%' : '—' }}</td>
                         
                         <td class="actions-cell"><div class="table-actions">
                             <a class="btn btn-sm secondary" href="{{ route('predictions.show',$p) }}">{{ __('View result') }}</a>
