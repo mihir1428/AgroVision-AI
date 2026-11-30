@@ -323,5 +323,6 @@
     "No disease ranking is shown when crops disagree.": "ফসল না মিললে রোগের তালিকা দেখানো হয় না।",
     "Result inconclusive": "ফল অনিশ্চিত",
     "Relative score within suggested crop": "সম্ভাব্য ফসলের মধ্যে আপেক্ষিক স্কোর",
-    "Illustrative example, not a live prediction": "নমুনা ফল, লাইভ পূর্বাভাস নয়"
+    "Illustrative example, not a live prediction": "নমুনা ফল, লাইভ পূর্বাভাস নয়",
+    "Alternative crops": "বিকল্প সম্ভাব্য ফসল"
 }
