@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'AgroVision AI')</title>
+    <script>
+    // Apply the saved appearance before the page paints to avoid a theme flash.
+    (function () {
+        try {
+            document.documentElement.dataset.theme =
+                localStorage.getItem('agrovision-theme') === 'dark' ? 'dark' : 'light';
+        } catch (error) {
+            document.documentElement.dataset.theme = 'light';
+        }
+    })();
+    </script>
     <link rel="stylesheet" href="/css/app.css">
     <style>.language-switch{display:inline-flex;align-items:center;margin:0}.language-button{border:1px solid #b5c7b8;border-radius:999px;background:white;color:#176b3a;padding:7px 12px;white-space:nowrap;cursor:pointer;font:inherit;font-size:.83rem;font-weight:750}.language-button:focus-visible{outline:3px solid #239052}.nav-links{flex-wrap:wrap}.nav-inner{min-height:72px;height:auto;padding-top:8px;padding-bottom:8px}</style>
 </head>
@@ -14,6 +25,12 @@
         <a class="brand" href="{{ route('home') }}"><span class="leaf">◉</span> AgroVision AI</a>
 
         <div class="nav-links">
+            <button id="themeToggle" class="nav-pill theme-toggle" type="button"
+                    aria-pressed="false" aria-label="{{ __('Switch to Dark Mode') }}"
+                    title="{{ __('Switch to Dark Mode') }}">
+                <span id="themeToggleIcon" aria-hidden="true">☾</span>
+                <span id="themeToggleLabel">{{ __('Dark Mode') }}</span>
+            </button>
             <form class="language-switch" method="POST" action="{{ route('language.switch', app()->getLocale() === 'bn' ? 'en' : 'bn') }}">
                 @csrf
                 <button class="language-button nav-pill" type="submit" aria-label="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}">🌐 {{ app()->getLocale() === 'bn' ? 'English' : 'বাংলা' }}</button>
@@ -76,6 +93,44 @@
         </div>
     </div>
 </nav>
+
+<script>
+(function () {
+    const button = document.getElementById('themeToggle');
+    const icon = document.getElementById('themeToggleIcon');
+    const label = document.getElementById('themeToggleLabel');
+    if (!button || !icon || !label) return;
+
+    const messages = {
+        dark: @json(__('Dark Mode')),
+        light: @json(__('Light Mode')),
+        toDark: @json(__('Switch to Dark Mode')),
+        toLight: @json(__('Switch to Light Mode'))
+    };
+
+    function updateButton() {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        icon.textContent = dark ? '☀' : '☾';
+        label.textContent = dark ? messages.light : messages.dark;
+        button.setAttribute('aria-label', dark ? messages.toLight : messages.toDark);
+        button.setAttribute('title', dark ? messages.toLight : messages.toDark);
+        button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    }
+
+    button.addEventListener('click', function () {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try {
+            localStorage.setItem('agrovision-theme', next);
+        } catch (error) {
+            // Switching still works for this page if browser storage is disabled.
+        }
+        updateButton();
+    });
+
+    updateButton();
+})();
+</script>
 
 <main>
     @if(session('success'))

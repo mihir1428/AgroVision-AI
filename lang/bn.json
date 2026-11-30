@@ -256,5 +256,9 @@
   "Back to diseases": "রোগের তালিকায় ফিরুন",
   "Cancel and return": "বাতিল করে ফিরে যান",
   "View result": "ফলাফল দেখুন",
-  "Select Photo": "ছবি নির্বাচন করুন"
+  "Select Photo": "ছবি নির্বাচন করুন",
+  "Dark Mode": "ডার্ক মোড",
+  "Light Mode": "লাইট মোড",
+  "Switch to Dark Mode": "ডার্ক মোড চালু করুন",
+  "Switch to Light Mode": "লাইট মোড চালু করুন"
 }
