@@ -15,6 +15,7 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3, zip, gd, bcmath
           coverage: none
+      - run: mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
       - run: composer install --prefer-dist --no-interaction --no-progress
       - run: php artisan view:cache
       - run: php artisan test
