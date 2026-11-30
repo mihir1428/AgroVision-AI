@@ -139,7 +139,7 @@
                     @endif
                 </div>
             </section>
-            <details class="model-details"><summary>{{ __('Model Details') }}</summary><p>{{ __('Plant and disease scores come from one joint model, not separate models. Scores are estimates, not a diagnosis.') }}</p><p>{{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</p>@if($rankedPredictions->count() > 1)<p>{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</p>@endif</details>
+            <details class="model-details"><summary>{{ __('Model Details') }}</summary><p>{{ __('Plant and disease scores come from one joint model, not separate models. Scores are estimates, not a diagnosis.') }}</p><p>{{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</p>@if($isCropFirst && is_array($cropPipeline['crop_predictions'] ?? null))<p>{{ __('Alternative crops') }}: @foreach(array_slice($cropPipeline['crop_predictions'], 0, 3) as $cropScore){{ $cropNames[$cropScore['crop'] ?? ''] ?? __('Unknown') }} {{ number_format(($cropScore['confidence'] ?? 0) * 100, 1) }}% @endforeach</p>@endif@if($rankedPredictions->count() > 1)<p>{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</p>@endif</details>
         @endif
 
         <div class="result-grid">
