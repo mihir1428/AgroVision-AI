@@ -56,7 +56,7 @@
                 <button class="btn full" type="submit">{{ __('Analyze Leaf') }}</button>
             </form>
             <div class="notice">
-                <p>{{ __('Supported Crops') }}: {{ __('Tomato, potato, maize and bell pepper.') }} {{ __('Other crops may be misclassified.') }}</p>
+                <p>{{ __('Supported Crops') }}: {{ __('Tomato, potato, maize, bell pepper, rice, mango and banana.') }} {{ __('Other crops may be misclassified.') }}</p>
                 <strong>{{ __('Important:') }}</strong>
                 {{ __('This system provides preliminary AI screening for supported classes.') }}
                 {{ __('It does not replace laboratory diagnosis or professional agricultural advice.') }}
