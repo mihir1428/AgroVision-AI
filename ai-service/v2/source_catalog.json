@@ -28,15 +28,17 @@
     "note": "Use processed images only, exclude 12,730 published augmented images. Inspect capture group metadata before splitting."
   },
   "banana": {
-    "url": "https://data.mendeley.com/datasets/wzshm7ky49/1",
+    "url": "https://data.mendeley.com/datasets/9tb7k297ff/1",
+    "mirror": "https://huggingface.co/datasets/Project-AgML/BananaLSD_leaf_disease_classification",
     "license": "CC BY 4.0",
-    "reported_images": 2638,
+    "reported_images": 937,
     "labels": [
       "Healthy",
-      "Panama Disease",
-      "Sigatoka Disease"
+      "Cordana",
+      "Pestalotiopsis",
+      "Sigatoka"
     ],
-    "note": "Preserve published train/val/test split. Test for duplicates; distinguish leaf symptoms from confirmed pathogens."
+    "note": "Raw subset only, 1600 augmented examples excluded. Provisional image-level split. Withdrawn previous source not used."
   },
   "jackfruit": {
     "url": "https://data.mendeley.com/datasets/94srbmydkw/2",
