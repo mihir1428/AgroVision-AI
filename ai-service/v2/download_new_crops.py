@@ -1,0 +1,173 @@
+"""Download pinned public sources and stage a research candidate, never production.
+Rice/mango split is provisional image-level (capture groups not verified).
+Banana keeps published splits. Exact duplicates checked again by prepare.py.
+"""
+import argparse, collections, hashlib, json, random, re, shutil, zipfile
+from pathlib import Path
+import requests
+from PIL import Image
+
+SOURCES = {
+    'Rice': ('kx9rx8p2mz', {'healthy':('healthy',252),'bacterialleafblight':('Bacterial_leaf_blight',417),'brownspot':('Brown_spot',356),'tungrovirus':('Tungro',530)}),
+    'Mango': ('7ghdbftp54', {'anthracnose':('Anthracnose',326),'bacterialcanker':('Bacterial_canker',343),'cuttingweevil':('Cutting_weevil',307),'dieback':('Dieback',320),'gallmidge':('Gall_midge',319),'powderymildew':('Powdery_mildew',206),'sootymould':('Sooty_mould',265),'healthy':('healthy',250)}),
+    'Banana': ('wzshm7ky49', {'healthy':('healthy',638),'panama':('Panama_disease',497),'sigatoka':('Sigatoka',1503)}),
+}
+ALIASES = {'panamadisease':'panama','sigatokadisease':'sigatoka','tungro':'tungrovirus','healthyleaf':'healthy','healthyrice':'healthy','sootymold':'sootymould'}
+EXT = {'.jpg','.jpeg','.png','.bmp'}
+SPLITS = {'train','val','test'}
+
+def norm(s):
+    return re.sub('[^a-z0-9]','',s.lower())
+
+def download(session, dataset, target, crop):
+    target.mkdir(parents=True,exist_ok=True)
+    endpoint = f'https://data.mendeley.com/public-api/datasets/{dataset}/files'
+    def walk(folder, dest):
+        response = session.get(endpoint,params={'folder_id':folder,'version':1,'$limit':1000},timeout=90)
+        response.raise_for_status()
+        rows = response.json()
+        if not isinstance(rows,list) or len(rows)>=1000:
+            raise ValueError('Unexpected or truncated public file listing; use official Download All archive.')
+        for row in rows:
+            name = row.get('filename') or row.get('name')
+            if not name or Path(name).name!=name or name in ('.','..'):
+                raise ValueError('Invalid source name')
+            if crop=='Mango' and 'augment' in norm(name):
+                continue
+            details=row.get('content_details') or {}
+            url=details.get('download_url')
+            if url:
+                path=dest/name
+                dest.mkdir(parents=True,exist_ok=True)
+                if not path.exists():
+                    tmp=path.with_suffix(path.suffix+'.part')
+                    print('Downloading',crop,name,flush=True)
+                    with session.get(url,stream=True,timeout=(30,180)) as res:
+                        res.raise_for_status()
+                        with tmp.open('wb') as f:
+                            for chunk in res.iter_content(1024*1024):
+                                f.write(chunk)
+                    tmp.replace(path)
+            elif row.get('id') and (row.get('type')=='folder' or row.get('is_folder')):
+                walk(row['id'],dest/name)
+            else:
+                raise ValueError(f'Unknown file listing entry: {name}; use official Download All archive.')
+    walk('root',target)
+
+def unpack(root, crop):
+    # Extract regular members only; reject path traversal and skip augmented mango archives.
+    for _ in range(4):
+        archives=[p for p in root.rglob('*.zip') if not p.with_name(p.name+'.done').exists()]
+        if not archives:
+            return
+        for archive in archives:
+            marker=archive.with_name(archive.name+'.done')
+            if crop=='Mango' and 'augment' in norm(str(archive.relative_to(root))):
+                marker.touch()
+                continue
+            out=archive.parent/(archive.stem+'__extracted')
+            out.mkdir(exist_ok=True)
+            with zipfile.ZipFile(archive) as z:
+                if sum(i.file_size for i in z.infolist())>12*1024**3:
+                    raise ValueError('Archive too large; review manually')
+                for info in z.infolist():
+                    if info.is_dir():
+                        continue
+                    rel=Path(info.filename.replace(chr(92),'/'))
+                    if rel.is_absolute() or '..' in rel.parts:
+                        raise ValueError('Unsafe archive path')
+                    if crop=='Mango' and any('augment' in norm(x) for x in rel.parts):
+                        continue
+                    dest=out/rel
+                    dest.parent.mkdir(parents=True,exist_ok=True)
+                    with z.open(info) as src,dest.open('wb') as dst:
+                        shutil.copyfileobj(src,dst)
+            marker.touch()
+    if any(not p.with_name(p.name+'.done').exists() for p in root.rglob('*.zip')):
+        raise ValueError('Archive nesting exceeds limit')
+
+def plan(crop, raw):
+    _, labels=SOURCES[crop]
+    buckets=collections.defaultdict(list)
+    seen={}
+    for p in sorted(raw.rglob('*')):
+        if not p.is_file() or p.suffix.lower() not in EXT:
+            continue
+        parts=p.relative_to(raw).parts[:-1]
+        if any(x.startswith('.') or x=='__MACOSX' for x in parts):
+            continue
+        if crop=='Mango' and any('augment' in norm(x) for x in parts):
+            continue
+        keys={ALIASES.get(norm(x),norm(x)) for x in parts}
+        matches=keys.intersection(labels)
+        if len(matches)!=1:
+            raise ValueError(f'Unmapped or ambiguous {crop} label: {p.relative_to(raw)}')
+        key=matches.pop()
+        split_names=keys.intersection(SPLITS)
+        if crop=='Banana' and len(split_names)!=1:
+            raise ValueError('Banana source split missing or ambiguous: '+str(p))
+        split=next(iter(split_names)) if crop=='Banana' else 'pool'
+        with Image.open(p) as im:
+            im.verify()
+        digest=hashlib.sha256(p.read_bytes()).hexdigest()
+        if digest in seen and seen[digest]!=(key,split):
+            raise ValueError('Exact duplicate crosses labels or published splits: '+str(p))
+        seen[digest]=(key,split)
+        buckets[key,split].append((digest,p))
+    rows=[]
+    for key,(label,expected) in labels.items():
+        actual=sum(len(items) for (k,s),items in buckets.items() if k==key)
+        if actual!=expected:
+            raise ValueError(f'{crop}/{key}: source reported {expected}, found {actual}. Review archive layout before training.')
+        if crop=='Banana':
+            sets={s:buckets[key,s] for s in SPLITS}
+        else:
+            items=list({d:p for d,p in buckets[key,'pool']}.items())
+            items.sort()
+            random.Random(331).shuffle(items)
+            n=max(10,round(.15*len(items)))
+            sets={'val':items[:n],'test':items[n:2*n],'train':items[2*n:]}
+        for split,items in sets.items():
+            unique=dict(items)
+            if len(unique)<(20 if split=='train' else 10):
+                raise ValueError(f'Insufficient unique images: {crop}/{key}/{split}')
+            for digest,p in unique.items():
+                rows.append((split,crop+'___'+label,digest,p))
+    return rows
+
+def main(data,cache):
+    cache.mkdir(parents=True,exist_ok=True)
+    session=requests.Session()
+    session.headers.update({'User-Agent':'AgroVision research dataset preparation/2.0'})
+    all_rows=[]
+    for crop,(dataset,_) in SOURCES.items():
+        raw=cache/crop
+        # Optional manual Download All ZIP: place at cache/<Crop>/ before running.
+        if not (raw.exists() and any(raw.iterdir())):
+            download(session,dataset,raw,crop)
+        unpack(raw,crop)
+        rows=plan(crop,raw)
+        all_rows.extend(rows)
+        print(crop,'validated',len(rows),'unique images',flush=True)
+    for split,label,digest,p in all_rows:
+        folder=data/split/label
+        folder.mkdir(parents=True,exist_ok=True)
+        dest=folder/(digest+p.suffix.lower())
+        if not dest.exists():
+            shutil.copyfile(p,dest)
+    report={'sources':{c:'https://doi.org/10.17632.'+d+'.1' for c,(d,_) in SOURCES.items()},
+            'license':'CC BY 4.0; retain source attribution',
+            'split_limitations':'Rice and mango use provisional image-level splits; capture groups and independent field generalization unverified. Banana published splits retained.',
+            'counts':dict(collections.Counter(s+'/'+label for s,label,_,_ in all_rows))}
+    # Correct canonical DOI links use slash after prefix.
+    report['sources']={c:'https://doi.org/10.17632/'+d+'.1' for c,(d,_) in SOURCES.items()}
+    (cache/'new_crop_report.json').write_text(json.dumps(report,indent=2))
+    print(json.dumps(report,indent=2),flush=True)
+    print('Stage 2 done. Run prepare.py before candidate training.',flush=True)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('data',type=Path)
+    p.add_argument('cache',type=Path)
+    a=p.parse_args()
+    main(a.data,a.cache)
