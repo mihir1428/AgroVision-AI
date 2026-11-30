@@ -64,6 +64,29 @@ class PlantDiseaseAiService
                 ),
             ]);
 
+            // Determine whether the same Laravel server can reach FastAPI at all.
+            // Only probe when Render returned the plain-text 404 seen in production.
+            if ($response->status() === 404
+                && str_contains((string) $response->header('content-type'), 'text/plain')) {
+                $healthUrl = rtrim(config('services.ai.url'), '/') . '/health';
+
+                try {
+                    $health = Http::timeout(20)->get($healthUrl);
+
+                    Log::warning('AGROVISION_AI_HEALTH_PROBE', [
+                        'url' => $healthUrl,
+                        'status' => $health->status(),
+                        'content_type' => $health->header('content-type'),
+                        'response_preview' => substr($health->body(), 0, 160),
+                    ]);
+                } catch (\Throwable $probeError) {
+                    Log::warning('AGROVISION_AI_HEALTH_PROBE', [
+                        'url' => $healthUrl,
+                        'error' => $probeError->getMessage(),
+                    ]);
+                }
+            }
+
             throw new RuntimeException(
                 'AI service returned HTTP ' .
                 $response->status() . '.'
