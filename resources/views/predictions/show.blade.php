@@ -43,7 +43,7 @@
         @if($prediction->is_demo)
             <div class="alert warning">
                 <strong>{{ __('Development demo result:') }}</strong> {{ __('this prediction came from the deterministic fallback, not the trained CNN.') }}
-                Start the included AI service and set <code>AI_ALLOW_DEMO_FALLBACK=false</code> {{ __('before evaluation or presentation.') }}
+                {{ __('Start the included AI service and set') }} <code>AI_ALLOW_DEMO_FALLBACK=false</code> {{ __('before evaluation or presentation.') }}
             </div>
         @endif
 

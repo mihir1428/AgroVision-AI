@@ -17,7 +17,7 @@ class AuthController extends Controller
             'email' => ['required','email','max:150','unique:users,email'],
             'password' => ['required','confirmed', Password::min(8)],
         ]);
-        $user = User::create(['name'=>$data['name'],'email'=>$data['email'],'password'=>$data['password'],'language'=>'en']);
+        $user = User::create(['name'=>$data['name'],'email'=>$data['email'],'password'=>$data['password'],'language'=>app()->getLocale()]);
         Auth::login($user);
         $request->session()->regenerate();
         return redirect()->route('dashboard')->with('success', __('Account created successfully.'));

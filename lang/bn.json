@@ -222,5 +222,10 @@
   "Notifications marked as read.": "সব বিজ্ঞপ্তি পঠিত হিসেবে চিহ্নিত হয়েছে।",
   "User blocked.": "ব্যবহারকারীকে ব্লক করা হয়েছে।",
   "User unblocked.": "ব্যবহারকারীকে আনব্লক করা হয়েছে।",
-  "User and associated scans, feedback and notifications deleted.": "ব্যবহারকারী ও সংশ্লিষ্ট স্ক্যান, মতামত এবং বিজ্ঞপ্তি মুছে ফেলা হয়েছে।"
+  "User and associated scans, feedback and notifications deleted.": "ব্যবহারকারী ও সংশ্লিষ্ট স্ক্যান, মতামত এবং বিজ্ঞপ্তি মুছে ফেলা হয়েছে।",
+  "Bengali translation": "বাংলা অনুবাদ",
+  "Optional Bengali text overrides the built-in Bengali guidance for this class.": "এই রোগের জন্য বাংলায় আলাদা তথ্য লিখলে আগে থেকে থাকা বাংলা পরামর্শের বদলে সেটি দেখাবে।",
+  "Bangla description": "বাংলা বিবরণ",
+  "Bangla symptoms": "বাংলা লক্ষণ",
+  "Bangla management": "বাংলা করণীয়"
 }
