@@ -24,6 +24,6 @@ class FeedbackController extends Controller
             ['is_correct' => $data['is_correct'], 'comment' => $data['comment'] ?? null]
         );
 
-        return back()->with('success', 'Thank you. Your feedback was saved.');
+        return back()->with('success', __('Thank you. Your feedback was saved.'));
     }
 }

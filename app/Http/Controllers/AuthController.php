@@ -20,7 +20,7 @@ class AuthController extends Controller
         $user = User::create(['name'=>$data['name'],'email'=>$data['email'],'password'=>$data['password'],'language'=>'en']);
         Auth::login($user);
         $request->session()->regenerate();
-        return redirect()->route('dashboard')->with('success', 'Account created successfully.');
+        return redirect()->route('dashboard')->with('success', __('Account created successfully.'));
     }
     public function login(Request $request): RedirectResponse
     {
@@ -29,7 +29,7 @@ class AuthController extends Controller
             $request->session()->regenerate();
             return redirect()->intended(route('dashboard'));
         }
-        return back()->withErrors(['email'=>'The provided credentials do not match our records.'])->onlyInput('email');
+        return back()->withErrors(['email'=>__('The provided credentials do not match our records.')])->onlyInput('email');
     }
     public function logout(Request $request): RedirectResponse
     {

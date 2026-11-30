@@ -52,12 +52,12 @@ class Prediction extends Model
 
     public function statusLabel(): string
     {
-        return match ($this->status) {
+        return __(match ($this->status) {
             'queued' => 'Queued for AI analysis',
             'processing' => 'AI analysis in progress',
             'completed' => $this->confidence_label ?: 'Analysis completed',
             'failed' => 'AI analysis failed',
             default => ucfirst((string) $this->status),
-        };
+        });
     }
 }

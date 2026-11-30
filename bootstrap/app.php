@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         headers: Request::HEADER_X_FORWARDED_PROTO
     );
 
-    $middleware->web(append: [EnsureAccountIsActive::class]);
+    $middleware->web(append: [EnsureAccountIsActive::class, SetLocale::class]);
 
     $middleware->alias([
         'admin' => AdminMiddleware::class,
