@@ -6,6 +6,7 @@ use App\Models\Disease;
 use App\Models\Prediction;
 use App\Notifications\PredictionStatusNotification;
 use App\Services\PlantDiseaseAiService;
+use App\Support\PredictionSafety;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\UploadedFile;
@@ -53,9 +54,9 @@ class ProcessPlantPrediction implements ShouldQueue
             true
         );
 
-        $result = $ai->predict($file);
+        $result = PredictionSafety::confirm($ai->predict($file), $prediction->selected_crop);
 
-        $disease = Disease::where('class_key', $result['predicted_class'])
+        $disease = $result['predicted_class'] === PredictionSafety::MISMATCH ? null : Disease::where('class_key', $result['predicted_class'])
             ->where('is_active', true)
             ->first();
 
@@ -63,7 +64,7 @@ class ProcessPlantPrediction implements ShouldQueue
             'disease_id' => $disease?->id,
             'predicted_class' => $result['predicted_class'],
             'confidence' => $result['confidence'],
-            'confidence_label' => $ai->confidenceLabel($result['confidence']),
+            'confidence_label' => $result['predicted_class'] === PredictionSafety::MISMATCH ? 'Crop mismatch — retake photo' : $ai->confidenceLabel($result['confidence']),
             'top_predictions' => $result['top_predictions'],
             'model_version' => $result['model_version'],
             'is_demo' => $result['is_demo'] ?? false,
