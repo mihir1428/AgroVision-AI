@@ -124,6 +124,10 @@ class ProcessPlantPrediction implements ShouldQueue
 
     private function notifyRealtime(Prediction $prediction, string $status, ?array $notification = null): void
     {
+        if (!config('services.realtime.enabled', false)) {
+            return;
+        }
+
         try {
             $url = rtrim(config('services.realtime.url', 'http://127.0.0.1:3001'), '/');
 
