@@ -139,7 +139,21 @@
                     @endif
                 </div>
             </section>
-            <details class="model-details"><summary>{{ __('Model Details') }}</summary><p>{{ __('Plant and disease scores come from one joint model, not separate models. Scores are estimates, not a diagnosis.') }}</p><p>{{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</p>@if($isCropFirst && is_array($cropPipeline['crop_predictions'] ?? null))<p>{{ __('Alternative crops') }}: @foreach(array_slice($cropPipeline['crop_predictions'], 0, 3) as $cropScore){{ $cropNames[$cropScore['crop'] ?? ''] ?? __('Unknown') }} {{ number_format(($cropScore['confidence'] ?? 0) * 100, 1) }}% @endforeach</p>@endif@if($rankedPredictions->count() > 1)<p>{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</p>@endif</details>
+            <details class="model-details">
+                <summary>{{ __('Model Details') }}</summary>
+                <p>{{ __('Plant and disease scores come from one joint model, not separate models. Scores are estimates, not a diagnosis.') }}</p>
+                <p>{{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</p>
+                @if($isCropFirst && is_array($cropPipeline['crop_predictions'] ?? null))
+                    <p>{{ __('Alternative crops') }}:
+                        @foreach(array_slice($cropPipeline['crop_predictions'], 0, 3) as $cropScore)
+                            {{ $cropNames[$cropScore['crop'] ?? ''] ?? __('Unknown') }} {{ number_format(($cropScore['confidence'] ?? 0) * 100, 1) }}%
+                        @endforeach
+                    </p>
+                @endif
+                @if($rankedPredictions->count() > 1)
+                    <p>{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</p>
+                @endif
+            </details>
         @endif
 
         <div class="result-grid">
@@ -149,7 +163,7 @@
                 </div>
 
                 <div class="panel top-space">
-                    <h3>{{ __('Top predictions') }} @unless($inconclusive) — {{ $selectedPlant }} @endunless</h3>
+                    <h3>{{ __('Top predictions') }}{{ $inconclusive ? '' : ' — '.$selectedPlant }}</h3>
                     @if($isCompleted && !$isCropFirst)
                         <p class="small">{{ __('Older scan: these are only the saved alternatives for the winning plant; a complete same-plant ranking requires a new scan.') }}</p>
                     @endif
