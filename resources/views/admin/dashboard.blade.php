@@ -4,11 +4,11 @@
 <section class="section">
     <div class="container">
         <div class="page-head">
-            <div><span class="eyebrow">{{ __('ADMINISTRATION') }}</span><h1>{{ __('System dashboard') }}</h1></div>
+            <div><h1>{{ __('Admin Dashboard') }}</h1></div>
             <div class="page-actions">
                 <x-back-link :href="route('dashboard')" :label="__('Back to dashboard')" />
                 <a class="btn secondary" href="{{ route('admin.users.index') }}">{{ __('Manage users') }}</a>
-                <a class="btn secondary" href="{{ route('admin.diseases.index') }}">{{ __('Disease knowledge base') }}</a>
+                <a class="btn secondary" href="{{ route('admin.diseases.index') }}">{{ __('Manage Diseases') }}</a>
                 <a class="btn secondary" href="{{ route('admin.predictions.index') }}">{{ __('All predictions') }}</a>
             </div>
         </div>
