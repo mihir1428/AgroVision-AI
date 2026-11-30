@@ -31,7 +31,7 @@ class PredictionController extends Controller
                 'class' => $result['predicted_class'],
                 'display_name' => LocalizedDisease::name($disease, $result['predicted_class']),
                 'confidence' => $result['confidence'],
-                'confidence_label' => $ai->confidenceLabel($result['confidence']),
+                'confidence_label' => __($ai->confidenceLabel($result['confidence'])),
                 'top_predictions' => array_map(static function (array $row): array {
                     $row['display_name'] = LocalizedDisease::name(null, $row['class'] ?? null);
                     return $row;
@@ -39,16 +39,17 @@ class PredictionController extends Controller
                 'model_version' => $result['model_version'],
                 'is_demo' => $result['is_demo'],
             ],
-            'disease' => $disease?->only([
-                'crop_name',
-                'disease_name',
-                'scientific_name',
-                'description',
-                'symptoms',
-                'cause',
-                'prevention',
-                'management',
-            ]),
+            'disease' => $disease ? [
+                'crop_name' => $disease->crop_name,
+                'disease_name' => $disease->disease_name,
+                'display_name' => LocalizedDisease::name($disease),
+                'scientific_name' => $disease->scientific_name,
+                'description' => LocalizedDisease::field($disease, 'description'),
+                'symptoms' => LocalizedDisease::field($disease, 'symptoms'),
+                'cause' => LocalizedDisease::field($disease, 'cause'),
+                'prevention' => LocalizedDisease::field($disease, 'prevention'),
+                'management' => LocalizedDisease::field($disease, 'management'),
+            ] : null,
         ]);
     }
 }
