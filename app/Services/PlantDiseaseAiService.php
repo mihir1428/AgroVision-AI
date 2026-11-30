@@ -40,6 +40,10 @@ class PlantDiseaseAiService
                     'predicted_class' => $data['predicted_class'] ?? null,
                 ]);
 
+                if (app()->environment('production') && ($data['is_demo'] ?? null) !== false) {
+                    throw new RuntimeException('AI response did not explicitly identify itself as a real model.');
+                }
+
                 $data['is_demo'] = (bool) (
                     $data['is_demo'] ?? false
                 );
@@ -99,7 +103,7 @@ class PlantDiseaseAiService
                 'error' => $e->getMessage(),
             ]);
 
-            if (!config('services.ai.allow_demo_fallback')) {
+            if (app()->environment('production') || !config('services.ai.allow_demo_fallback')) {
                 throw new RuntimeException(
                     'AI service is unavailable: ' .
                     $e->getMessage(),
@@ -120,6 +124,16 @@ class PlantDiseaseAiService
             throw new RuntimeException(
                 'AI service response is missing required fields.'
             );
+        }
+
+        if (!in_array($data['predicted_class'], config('plant_diseases.classes'), true)
+            || !is_numeric($data['confidence']) || !is_finite((float) $data['confidence'])
+            || (float) $data['confidence'] < 0 || (float) $data['confidence'] > 1) {
+            throw new RuntimeException('Invalid model class or score.');
+        }
+        if (app()->environment('production') && (($data['is_demo'] ?? true) !== false
+            || !in_array($data['model_version'] ?? '', ['agrovision-mobilenetv3-tflite-v1','agrovision-mobilenetv3-tflite-v2'], true))) {
+            throw new RuntimeException('Unverified or demo model response rejected in production.');
         }
 
         return [

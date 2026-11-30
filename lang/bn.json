@@ -309,5 +309,20 @@
     "Tomato, potato, maize, bell pepper, rice, mango and banana.": "টমেটো, আলু, ভুট্টা, ক্যাপসিকাম, ধান, আম ও কলা।",
     "Recorded V2 TFLite crop-first test results; real-field generalization is not yet verified.": "V2 TFLite মডেলের পরীক্ষার ফলাফল; বাস্তব মাঠে কার্যকারিতা এখনো স্বাধীনভাবে যাচাই করা হয়নি।",
     "Crop accuracy": "ফসল শনাক্তকরণের নির্ভুলতা",
-    "These metrics do not measure unknown crop detection. Tomato early blight recall was 66%.": "এই ফলাফল অচেনা ফসল শনাক্তকরণের পরিমাপ নয়। টমেটোর আর্লি ব্লাইটের রিকল ছিল ৬৬%।"
+    "These metrics do not measure unknown crop detection. Tomato early blight recall was 66%.": "এই ফলাফল অচেনা ফসল শনাক্তকরণের পরিমাপ নয়। টমেটোর আর্লি ব্লাইটের রিকল ছিল ৬৬%।",
+    "Crop selection": "ফসল নির্বাচন",
+    "Auto detect": "স্বয়ংক্রিয় শনাক্তকরণ",
+    "If you know the crop, select it. We will flag disagreement instead of forcing a diagnosis.": "ফসলের নাম জানা থাকলে নির্বাচন করুন। মিল না হলে জোর করে রোগ শনাক্ত না করে সতর্ক করা হবে।",
+    "Crop mismatch — retake photo": "ফসল মেলেনি — আবার ছবি তুলুন",
+    "Selected crop and AI result disagree.": "নির্বাচিত ফসল ও এআই ফলাফল মিলছে না।",
+    "Selected crop": "নির্বাচিত ফসল",
+    "AI suggested crop": "এআইয়ের সম্ভাব্য ফসল",
+    "No disease diagnosis is shown. Retake a photo of the whole leaf in natural light and verify the crop.": "রোগের ফল দেখানো হয়নি। প্রাকৃতিক আলোতে সম্পূর্ণ পাতার ছবি আবার তুলুন এবং ফসল যাচাই করুন।",
+    "AI agrees with your selection; this is not independent confirmation.": "এআইয়ের ফল আপনার নির্বাচনের সঙ্গে মিলেছে; এটি স্বাধীন নিশ্চিতকরণ নয়।",
+    "Auto detection can misidentify even familiar crops. Verify the plant before acting.": "স্বয়ংক্রিয় শনাক্তকরণেও পরিচিত ফসল ভুল হতে পারে। ব্যবস্থা নেওয়ার আগে ফসল যাচাই করুন।",
+    "No disease ranking is shown when crops disagree.": "ফসল না মিললে রোগের তালিকা দেখানো হয় না।",
+    "Result inconclusive": "ফল অনিশ্চিত",
+    "Relative score within suggested crop": "সম্ভাব্য ফসলের মধ্যে আপেক্ষিক স্কোর",
+    "Illustrative example, not a live prediction": "নমুনা ফল, লাইভ পূর্বাভাস নয়",
+    "Alternative crops": "বিকল্প সম্ভাব্য ফসল"
 }

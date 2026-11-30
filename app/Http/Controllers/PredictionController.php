@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\ProcessPlantPrediction;
 use App\Models\Prediction;
+use App\Support\PredictionSafety;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class PredictionController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
+            'selected_crop' => PredictionSafety::selectedRule(),
             'leaf_image' => [
                 'required',
                 'image',
@@ -36,6 +38,7 @@ class PredictionController extends Controller
             'user_id' => $request->user()->id,
             'disease_id' => null,
             'image_path' => $path,
+            'selected_crop' => $request->input('selected_crop') ?: null,
             'predicted_class' => 'Pending',
             'confidence' => 0,
             'confidence_label' => null,
@@ -97,7 +100,9 @@ class PredictionController extends Controller
             'status' => $prediction->status,
             'status_label' => $prediction->statusLabel(),
             'terminal' => $prediction->isTerminal(),
-            'confidence' => $prediction->confidence,
+            'confidence' => $prediction->isInconclusive() ? null : $prediction->confidence,
+            'selected_crop' => $prediction->selected_crop,
+            'inconclusive' => $prediction->isInconclusive(),
             'confidence_label' => $prediction->confidence_label,
             'predicted_class' => $prediction->predicted_class,
             'disease' => $prediction->disease?->only(['crop_name', 'disease_name']),

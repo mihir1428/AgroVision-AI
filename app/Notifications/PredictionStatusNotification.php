@@ -37,9 +37,9 @@ class PredictionStatusNotification extends Notification
 
         if ($this->eventStatus === 'completed') {
             $label = $prediction->confidence_label ?: 'Analysis completed';
-            $message = sprintf('%s — %.1f%% (%s)', $name, $prediction->confidence * 100, strtolower($label));
+            $message = $prediction->isInconclusive() ? 'Selected crop and AI result disagree. Retake a clear leaf photo.' : sprintf('%s — %.1f%% (%s)', $name, $prediction->confidence * 100, strtolower($label));
 
-            if ($prediction->confidence < (float) config('services.ai.low_confidence', 0.65)) {
+            if (!$prediction->isInconclusive() && $prediction->confidence < (float) config('services.ai.low_confidence', 0.65)) {
                 $message .= ' · Try another clear image before acting on the result.';
             }
 
@@ -49,7 +49,7 @@ class PredictionStatusNotification extends Notification
                 'message' => $message,
                 'prediction_id' => $prediction->id,
                 'status' => 'completed',
-                'confidence' => $prediction->confidence,
+                'confidence' => $prediction->isInconclusive() ? null : $prediction->confidence,
                 'confidence_label' => $label,
                 'url' => '/predictions/'.$prediction->id,
             ];

@@ -8,6 +8,8 @@
     $isProcessing = $prediction->isProcessing();
     $isPending = $isQueued || $isProcessing;
     $isCompleted = $prediction->isCompleted();
+    $inconclusive = $prediction->isInconclusive();
+    $confirmation = data_get($prediction->raw_response, 'crop_confirmation', []);
     $isFailed = $prediction->isFailed();
     $highThreshold = (float) config('services.ai.high_confidence', .85);
     $lowThreshold = (float) config('services.ai.low_confidence', .65);
@@ -31,7 +33,7 @@
         : (float) $prediction->confidence;
     $secondConfidence = (float) data_get($rankedPredictions->get(1), $scoreField, 0);
     $topGap = $isCompleted ? max(0, $topScore - $secondConfidence) : null;
-    $isLowConfidence = $isCompleted && $prediction->confidence < $lowThreshold;
+    $isLowConfidence = $isCompleted && !$inconclusive && $prediction->confidence < $lowThreshold;
     $isModerateConfidence = $isCompleted && $prediction->confidence >= $lowThreshold && $prediction->confidence < $highThreshold;
     $hasCloseAlternative = $isCompleted && $rankedPredictions->count() > 1 && $topGap < $ambiguityMargin;
 @endphp
@@ -43,7 +45,7 @@
                 
 
                 @if($isCompleted)
-                    <h1>{{ $isLowConfidence ? __('Possible match · ') : '' }}{{ \App\Support\LocalizedDisease::name($prediction->disease, $prediction->predicted_class) }}</h1>
+                    <h1>{{ ($isLowConfidence || $hasCloseAlternative) ? __('Possible match · ') : '' }}{{ \App\Support\LocalizedDisease::name($prediction->disease, $prediction->predicted_class) }}</h1>
                 @elseif($isFailed)
                     <h1>{{ __('Analysis could not be completed') }}</h1>
                 @else
@@ -68,6 +70,18 @@
                 <strong>{{ __('Development demo result:') }}</strong> {{ __('this prediction came from the deterministic fallback, not the trained CNN.') }}
                 {{ __('Start the included AI service and set') }} <code>AI_ALLOW_DEMO_FALLBACK=false</code> {{ __('before evaluation or presentation.') }}
             </div>
+        @endif
+
+        @if($inconclusive)
+            <div class="alert warning" role="alert">
+                <strong>{{ __('Selected crop and AI result disagree.') }}</strong>
+                <p>{{ __('Selected crop') }}: {{ __($cropNames[$prediction->selected_crop] ?? $prediction->selected_crop ?? 'Unknown') }} · {{ __('AI suggested crop') }}: {{ $cropNames[$confirmation['detected'] ?? ''] ?? __('Unknown') }}</p>
+                <p>{{ __('No disease diagnosis is shown. Retake a photo of the whole leaf in natural light and verify the crop.') }}</p>
+            </div>
+        @elseif($isCompleted && $prediction->selected_crop)
+            <div class="notice">{{ __('Selected crop') }}: {{ $cropNames[$prediction->selected_crop] ?? $prediction->selected_crop }} · {{ __('AI agrees with your selection; this is not independent confirmation.') }}</div>
+        @elseif($isCompleted)
+            <div class="notice">{{ __('Auto detection can misidentify even familiar crops. Verify the plant before acting.') }}</div>
         @endif
 
         @if($isLowConfidence)
@@ -102,7 +116,7 @@
             @endif
         @endif
 
-        @if($isCompleted)
+        @if($isCompleted && !$inconclusive)
             <section class="pipeline-summary" aria-label="{{ __('Crop-first analysis') }}">
                 <div class="pipeline-step">
                     <span class="pipeline-stage">{{ __('Plant Identification') }}</span>
@@ -119,13 +133,27 @@
                     <span class="pipeline-stage">{{ __('Disease Detection') }}</span>
                     <h2>{{ \App\Support\LocalizedDisease::name($prediction->disease, $prediction->predicted_class) }}</h2>
                     @if($isCropFirst)
-                        <p>{{ __('Probability within identified plant') }}: <strong>{{ number_format($diseaseConfidence * 100, 1) }}%</strong></p>
+                        <p>{{ __('Relative score within suggested crop') }}: <strong>{{ number_format($diseaseConfidence * 100, 1) }}%</strong></p>
                     @else
                         <p>{{ __('Only the original top-3 classes were saved for this older scan.') }}</p>
                     @endif
                 </div>
             </section>
-            <details class="model-details"><summary>{{ __('Model Details') }}</summary><p>{{ __('Plant and disease scores come from one joint model, not separate models. Scores are estimates, not a diagnosis.') }}</p><p>{{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</p>@if($rankedPredictions->count() > 1)<p>{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</p>@endif</details>
+            <details class="model-details">
+                <summary>{{ __('Model Details') }}</summary>
+                <p>{{ __('Plant and disease scores come from one joint model, not separate models. Scores are estimates, not a diagnosis.') }}</p>
+                <p>{{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</p>
+                @if($isCropFirst && is_array($cropPipeline['crop_predictions'] ?? null))
+                    <p>{{ __('Alternative crops') }}:
+                        @foreach(array_slice($cropPipeline['crop_predictions'], 0, 3) as $cropScore)
+                            {{ $cropNames[$cropScore['crop'] ?? ''] ?? __('Unknown') }} {{ number_format(($cropScore['confidence'] ?? 0) * 100, 1) }}%
+                        @endforeach
+                    </p>
+                @endif
+                @if($rankedPredictions->count() > 1)
+                    <p>{{ __('Top-2 separation:') }} {{ number_format($topGap * 100, 1) }} {{ __('percentage points') }}</p>
+                @endif
+            </details>
         @endif
 
         <div class="result-grid">
@@ -135,12 +163,14 @@
                 </div>
 
                 <div class="panel top-space">
-                    <h3>{{ __('Top predictions') }} — {{ $selectedPlant }}</h3>
+                    <h3>{{ __('Top predictions') }}{{ $inconclusive ? '' : ' — '.$selectedPlant }}</h3>
                     @if($isCompleted && !$isCropFirst)
                         <p class="small">{{ __('Older scan: these are only the saved alternatives for the winning plant; a complete same-plant ranking requires a new scan.') }}</p>
                     @endif
 
-                    @if($isCompleted)
+                    @if($inconclusive)
+                        <p>{{ __('No disease ranking is shown when crops disagree.') }}</p>
+                    @elseif($isCompleted)
                         @forelse($rankedPredictions as $candidate)
                             <div class="score-row">
                                 <span>{{ \App\Support\LocalizedDisease::name(null, $candidate['class'] ?? 'Unknown') }}</span>
@@ -162,7 +192,9 @@
 
             <div>
                 <div class="confidence-card {{ $isPending ? 'processing-card' : '' }}">
-                    @if($isCompleted)
+                    @if($inconclusive)
+                        <span>{{ __('Result inconclusive') }}</span><strong>—</strong>
+                    @elseif($isCompleted)
                         <span>{{ __('Model Confidence') }}</span>
                         <strong>{{ number_format($prediction->confidence * 100, 1) }}%</strong>
                         <div class="bar"><i style="width: {{ min(100, $prediction->confidence * 100) }}%"></i></div>
@@ -180,7 +212,7 @@
                     @endif
                 </div>
 
-                @if($isCompleted && $prediction->disease && !$isLowConfidence && !$prediction->is_demo)
+                @if($isCompleted && $prediction->disease && !$inconclusive && !$hasCloseAlternative && !$isLowConfidence && !$prediction->is_demo)
                     <div class="panel top-space">
                         <h2>{{ __('Disease Information') }}</h2>
 
@@ -207,7 +239,7 @@
                             {{ __('This is an AI-based preliminary screening result. It does not replace field inspection, laboratory diagnosis, or advice from a qualified agricultural professional.') }}
                         </div>
                     </div>
-                @elseif($isCompleted && ($isLowConfidence || $prediction->is_demo))
+                @elseif($isCompleted && ($inconclusive || $hasCloseAlternative || $isLowConfidence || $prediction->is_demo))
                     <div class="notice">{{ __('Disease guidance is hidden for uncertain or demo results. Scan a supported crop again.') }}</div>
                 @elseif($isCompleted)
                     <div class="alert warning top-space">

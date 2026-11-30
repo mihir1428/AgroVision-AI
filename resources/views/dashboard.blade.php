@@ -35,7 +35,7 @@
                         </strong>
                         <span>{{ $item->created_at->format('d M Y, h:i A') }} · {{ $item->statusLabel() }}</span>
                     </div>
-                    <div class="row-trailing"><b>{{ $item->isCompleted() ? number_format($item->confidence*100,1).'%' : '—' }}</b><a class="btn btn-sm secondary" href="{{ route('predictions.show',$item) }}">{{ __('View result') }}</a></div>
+                    <div class="row-trailing"><b>{{ $item->isCompleted() && !$item->isInconclusive() ? number_format($item->confidence*100,1).'%' : '—' }}</b><a class="btn btn-sm secondary" href="{{ route('predictions.show',$item) }}">{{ __('View result') }}</a></div>
                 </div>
             @empty
                 <p>{{ __('No scans yet. Upload your first leaf image.') }}</p>

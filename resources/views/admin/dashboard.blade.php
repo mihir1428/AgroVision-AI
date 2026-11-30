@@ -21,16 +21,16 @@
             <div class="stat"><span>{{ __('Pending') }}</span><strong>{{ $pendingPredictions }}</strong></div>
             <div class="stat"><span>{{ __('Failed') }}</span><strong>{{ $failedPredictions }}</strong></div>
             <div class="stat"><span>{{ __('Active classes') }}</span><strong>{{ $diseases }}</strong></div>
-            <div class="stat"><span>{{ __('Avg confidence') }}</span><strong>{{ $avgConfidence }}%</strong></div>
+            <div class="stat"><span>{{ __('Avg confidence') }}</span><strong>{{ $scoredPredictions ? $avgConfidence.'%' : '—' }}</strong></div>
         </div>
 
         <div class="panel">
             <h2>{{ __('Confidence distribution') }}</h2>
             @foreach([['High', $highConfidencePredictions, 'high'], ['Moderate', $moderateConfidencePredictions, 'moderate'], ['Low', $lowConfidencePredictions, 'low']] as [$label, $count, $band])
-                @php($percentage = $completedPredictions ? 100 * $count / $completedPredictions : 0)
+                @php($percentage = $scoredPredictions ? 100 * $count / $scoredPredictions : 0)
                 <div class="analytics-row"><span>{{ __($label) }}</span><progress class="analytics-bar {{ $band }}" value="{{ $percentage }}" max="100" aria-label="{{ __($label) }}"></progress><strong>{{ $count }} · {{ number_format($percentage, 1) }}%</strong></div>
             @endforeach
-            <p class="small">{{ __('Confidence is not model accuracy.') }}</p>
+            <p class="small">{{ __('Confidence is not model accuracy.') }} · {{ __('Result inconclusive') }}: {{ $inconclusivePredictions }}</p>
         </div>
 
         <div class="panel top-space">
@@ -46,7 +46,7 @@
                         <strong>{{ $p->user->email }} — {{ $p->isCompleted() ? \App\Support\LocalizedDisease::name($p->disease, $p->predicted_class) : $p->statusLabel() }}</strong>
                         <span>{{ $p->created_at->format('d M Y H:i') }} · {{ $p->statusLabel() }}</span>
                     </div>
-                    <div class="row-trailing"><b>{{ $p->isCompleted() ? number_format($p->confidence*100,1).'%' : '—' }}</b><a class="btn btn-sm secondary" href="{{ route('predictions.show',$p) }}">{{ __('View result') }}</a></div>
+                    <div class="row-trailing"><b>{{ $p->isCompleted() && !$p->isInconclusive() ? number_format($p->confidence*100,1).'%' : '—' }}</b><a class="btn btn-sm secondary" href="{{ route('predictions.show',$p) }}">{{ __('View result') }}</a></div>
                 </div>
             @empty
                 <p>{{ __('No predictions yet.') }}</p>
