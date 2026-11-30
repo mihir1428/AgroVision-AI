@@ -1,16 +1,16 @@
 @extends('layouts.app')
-@section('title','Scan History')
+@section('title', __('Scan History'))
 @section('content')
 <section class="section">
     <div class="container">
         <div class="page-head">
-            <div><span class="eyebrow">SCAN HISTORY</span><h1>Your previous screenings</h1></div>
-            <a class="btn" href="{{ route('predictions.create') }}">New scan</a>
+            <div><span class="eyebrow">{{ __('SCAN HISTORY') }}</span><h1>{{ __('Your previous screenings') }}</h1></div>
+            <a class="btn" href="{{ route('predictions.create') }}">{{ __('New scan') }}</a>
         </div>
 
         <div class="panel table-wrap">
             <table>
-                <thead><tr><th>Date</th><th>Result</th><th>Status</th><th>Confidence</th><th>Mode</th><th></th></tr></thead>
+                <thead><tr><th>{{ __('Date') }}</th><th>{{ __('Result') }}</th><th>{{ __('Status') }}</th><th>{{ __('Confidence') }}</th><th>{{ __('Mode') }}</th><th></th></tr></thead>
                 <tbody>
                 @forelse($predictions as $p)
                     <tr>
@@ -26,17 +26,17 @@
                         </td>
                         <td><span class="badge status-{{ $p->status }}">{{ $p->statusLabel() }}</span></td>
                         <td>{{ $p->isCompleted() ? number_format($p->confidence*100,1).'%' : '—' }}</td>
-                        <td>@if($p->is_demo)<span class="badge orange">Demo</span>@else<span class="badge">AI</span>@endif</td>
+                        <td>@if($p->is_demo)<span class="badge orange">{{ __('Demo') }}</span>@else<span class="badge">{{ __('AI') }}</span>@endif</td>
                         <td class="actions-cell">
-                            <a href="{{ route('predictions.show',$p) }}">Open</a>
+                            <a href="{{ route('predictions.show',$p) }}">{{ __('Open') }}</a>
                             <form method="POST" action="{{ route('predictions.destroy',$p) }}" class="inline" onsubmit="return confirm('Delete this scan?')">
                                 @csrf @method('DELETE')
-                                <button class="link-button danger">Delete</button>
+                                <button class="link-button danger">{{ __('Delete') }}</button>
                             </form>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6">No scans found.</td></tr>
+                    <tr><td colspan="6">{{ __('No scans found.') }}</td></tr>
                 @endforelse
                 </tbody>
             </table>

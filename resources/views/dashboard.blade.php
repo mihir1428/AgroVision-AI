@@ -1,26 +1,26 @@
 @extends('layouts.app')
-@section('title','Dashboard')
+@section('title', __('Dashboard'))
 @section('content')
 <section class="section">
     <div class="container">
         <div class="page-head">
             <div>
-                <span class="eyebrow">YOUR WORKSPACE</span>
+                <span class="eyebrow">{{ __('YOUR WORKSPACE') }}</span>
                 <h1>Hello, {{ auth()->user()->name }}</h1>
-                <p>Upload a leaf photo or review your previous AI screenings.</p>
+                <p>{{ __('Upload a leaf photo or review your previous AI screenings.') }}</p>
             </div>
-            <a class="btn" href="{{ route('predictions.create') }}">+ New scan</a>
+            <a class="btn" href="{{ route('predictions.create') }}">{{ __('+ New scan') }}</a>
         </div>
 
         <div class="stats">
-            <div class="stat"><span>Total scans</span><strong>{{ $totalScans }}</strong></div>
-            <div class="stat"><span>Completed</span><strong>{{ $completedScans }}</strong></div>
-            <div class="stat"><span>Average confidence</span><strong>{{ $avgConfidence }}%</strong></div>
-            <div class="stat"><span>Supported classes</span><strong>18</strong></div>
+            <div class="stat"><span>{{ __('Total scans') }}</span><strong>{{ $totalScans }}</strong></div>
+            <div class="stat"><span>{{ __('Completed') }}</span><strong>{{ $completedScans }}</strong></div>
+            <div class="stat"><span>{{ __('Average confidence') }}</span><strong>{{ $avgConfidence }}%</strong></div>
+            <div class="stat"><span>{{ __('Supported classes') }}</span><strong>18</strong></div>
         </div>
 
         <div class="panel">
-            <div class="panel-head"><h2>Recent scans</h2><a href="{{ route('predictions.index') }}">View all</a></div>
+            <div class="panel-head"><h2>{{ __('Recent scans') }}</h2><a href="{{ route('predictions.index') }}">{{ __('View all') }}</a></div>
             @forelse($recent as $item)
                 <a class="history-row" href="{{ route('predictions.show',$item) }}">
                     <div>
@@ -38,7 +38,7 @@
                     <b>{{ $item->isCompleted() ? number_format($item->confidence*100,1).'%' : '—' }}</b>
                 </a>
             @empty
-                <p>No scans yet. Upload your first leaf image.</p>
+                <p>{{ __('No scans yet. Upload your first leaf image.') }}</p>
             @endforelse
         </div>
     </div>

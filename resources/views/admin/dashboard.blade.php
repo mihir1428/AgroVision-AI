@@ -4,36 +4,36 @@
 <section class="section">
     <div class="container">
         <div class="page-head">
-            <div><span class="eyebrow">ADMINISTRATION</span><h1>System dashboard</h1></div>
+            <div><span class="eyebrow">{{ __('ADMINISTRATION') }}</span><h1>{{ __('System dashboard') }}</h1></div>
             <div class="actions">
-                <a class="btn secondary" href="{{ route('admin.users.index') }}">Manage users</a>
-                <a class="btn secondary" href="{{ route('admin.diseases.index') }}">Disease knowledge base</a>
-                <a class="btn secondary" href="{{ route('admin.predictions.index') }}">All predictions</a>
+                <a class="btn secondary" href="{{ route('admin.users.index') }}">{{ __('Manage users') }}</a>
+                <a class="btn secondary" href="{{ route('admin.diseases.index') }}">{{ __('Disease knowledge base') }}</a>
+                <a class="btn secondary" href="{{ route('admin.predictions.index') }}">{{ __('All predictions') }}</a>
             </div>
         </div>
 
         <div class="stats admin-stats">
-            <div class="stat"><span>Users</span><strong>{{ $users }}</strong></div>
-            <div class="stat"><span>Total predictions</span><strong>{{ $predictions }}</strong></div>
-            <div class="stat"><span>Completed</span><strong>{{ $completedPredictions }}</strong></div>
-            <div class="stat"><span>Pending</span><strong>{{ $pendingPredictions }}</strong></div>
-            <div class="stat"><span>Failed</span><strong>{{ $failedPredictions }}</strong></div>
-            <div class="stat"><span>Active classes</span><strong>{{ $diseases }}</strong></div>
-            <div class="stat"><span>Avg confidence</span><strong>{{ $avgConfidence }}%</strong></div>
+            <div class="stat"><span>{{ __('Users') }}</span><strong>{{ $users }}</strong></div>
+            <div class="stat"><span>{{ __('Total predictions') }}</span><strong>{{ $predictions }}</strong></div>
+            <div class="stat"><span>{{ __('Completed') }}</span><strong>{{ $completedPredictions }}</strong></div>
+            <div class="stat"><span>{{ __('Pending') }}</span><strong>{{ $pendingPredictions }}</strong></div>
+            <div class="stat"><span>{{ __('Failed') }}</span><strong>{{ $failedPredictions }}</strong></div>
+            <div class="stat"><span>{{ __('Active classes') }}</span><strong>{{ $diseases }}</strong></div>
+            <div class="stat"><span>{{ __('Avg confidence') }}</span><strong>{{ $avgConfidence }}%</strong></div>
         </div>
 
         <div class="panel">
-            <h2>Confidence distribution</h2>
-            <p>High (85%+): <strong>{{ $highConfidencePredictions }}</strong> · Moderate (65–84.9%): <strong>{{ $moderateConfidencePredictions }}</strong> · Low (&lt;65%): <strong>{{ $lowConfidencePredictions }}</strong></p>
+            <h2>{{ __('Confidence distribution') }}</h2>
+            <p>{{ __('High (85%+):') }} <strong>{{ $highConfidencePredictions }}</strong> · Moderate (65–84.9%): <strong>{{ $moderateConfidencePredictions }}</strong> · Low (&lt;65%): <strong>{{ $lowConfidencePredictions }}</strong></p>
         </div>
 
         <div class="panel top-space">
-            <h2>User feedback</h2>
-            <p>Looks correct: <strong>{{ $correctFeedback }}</strong> · Looks incorrect: <strong>{{ $incorrectFeedback }}</strong></p>
+            <h2>{{ __('User feedback') }}</h2>
+            <p>{{ __('Looks correct:') }} <strong>{{ $correctFeedback }}</strong> · Looks incorrect: <strong>{{ $incorrectFeedback }}</strong></p>
         </div>
 
         <div class="panel top-space">
-            <h2>Latest predictions</h2>
+            <h2>{{ __('Latest predictions') }}</h2>
             @forelse($recent as $p)
                 <div class="history-row">
                     <div>
@@ -43,7 +43,7 @@
                     <b>{{ $p->isCompleted() ? number_format($p->confidence*100,1).'%' : '—' }}</b>
                 </div>
             @empty
-                <p>No predictions yet.</p>
+                <p>{{ __('No predictions yet.') }}</p>
             @endforelse
         </div>
     </div>
