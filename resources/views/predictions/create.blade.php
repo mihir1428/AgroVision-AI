@@ -6,9 +6,9 @@
     <div class="container narrow-wide">
         <div class="page-head">
             <div>
-                <span class="eyebrow">{{ __('AI DISEASE SCREENING') }}</span>
-                <h1>{{ __('Scan a crop leaf') }}</h1>
-                <p>{{ __('Use one clear leaf as the main subject. Good light and limited background clutter usually help classification.') }}</p>
+                
+                <h1>{{ __('Scan Leaf') }}</h1>
+                <p>{{ __('Use a clear leaf photo in good lighting.') }}</p>
             </div>
             <x-back-link :href="route('dashboard')" :label="__('Back to dashboard')" />
         </div>
@@ -18,8 +18,8 @@
                 @csrf
                 <div class="drop">
                     <div class="drop-icon">🌿</div>
-                    <h3>{{ __('Choose a leaf image') }}</h3>
-                    <p>{{ __('Upload from your gallery or take a new photo with your camera.') }}</p>
+                    <h3>{{ __('Upload Leaf Image') }}</h3>
+                    
 
                     <div class="leaf-image-source-options">
                         <label for="gallery_image" class="btn secondary leaf-image-source-button">
@@ -53,7 +53,7 @@
                     <img id="preview" alt="Selected leaf image preview">
                 </div>
 
-                <button class="btn full" type="submit">{{ __('Analyze disease') }}</button>
+                <button class="btn full" type="submit">{{ __('Analyze Leaf') }}</button>
             </form>
             <div class="notice">
                 <strong>{{ __('Important:') }}</strong>
