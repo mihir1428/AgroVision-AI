@@ -180,7 +180,7 @@
                     @endif
                 </div>
 
-                @if($isCompleted && $prediction->disease)
+                @if($isCompleted && $prediction->disease && !$isLowConfidence && !$prediction->is_demo)
                     <div class="panel top-space">
                         <h2>{{ __('Disease Information') }}</h2>
 
@@ -207,6 +207,8 @@
                             {{ __('This is an AI-based preliminary screening result. It does not replace field inspection, laboratory diagnosis, or advice from a qualified agricultural professional.') }}
                         </div>
                     </div>
+                @elseif($isCompleted && ($isLowConfidence || $prediction->is_demo))
+                    <div class="notice">{{ __('Disease guidance is hidden for uncertain or demo results. Scan a supported crop again.') }}</div>
                 @elseif($isCompleted)
                     <div class="alert warning top-space">
                         {{ __('No active knowledge-base record matches') }} <code>{{ $prediction->predicted_class }}</code>. {{ __('Ask an administrator to map this model class.') }}
