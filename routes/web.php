@@ -32,6 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/predictions/{prediction}', [PredictionController::class, 'destroy'])->name('predictions.destroy');
     Route::post('/predictions/{prediction}/feedback', [FeedbackController::class, 'store'])->name('feedback.store');
 
+    Route::get('/notifications/latest', [NotificationController::class, 'latest'])->name('notifications.latest');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
 
