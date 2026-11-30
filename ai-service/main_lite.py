@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import io
+import hashlib
+import threading
 import json
 import os
 from pathlib import Path
@@ -15,17 +17,19 @@ from crop_pipeline import crop_first_prediction
 BASE = Path(__file__).resolve().parent
 
 CLASSES = json.loads(
-    (BASE / "classes.json").read_text()
+    (BASE / "classes_v2.json").read_text()
 )
 
 MODEL_PATH = Path(
     os.getenv(
         "MODEL_PATH",
-        str(BASE / "models" / "agrovision.tflite")
+        str(BASE / "models" / "agrovision-v2.tflite")
     )
 )
 
-MODEL_VERSION = "agrovision-mobilenetv3-tflite-v1"
+MODEL_VERSION = "agrovision-mobilenetv3-tflite-v2"
+EXPECTED_SHA256 = "c3ce702ee7845e427dd17514294e57f851427be7afdc8c528479f9d1435a8ad1"
+_lock = threading.Lock()
 
 app = FastAPI(
     title="AgroVision AI Lite API",
@@ -65,12 +69,15 @@ def load_model():
                 f"TFLite model not found: {MODEL_PATH}"
             )
 
-        _interpreter = Interpreter(
-            model_path=str(MODEL_PATH),
-            num_threads=1
-        )
-
-        _interpreter.allocate_tensors()
+        if hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest() != EXPECTED_SHA256:
+            raise RuntimeError("V2 model checksum mismatch")
+        candidate = Interpreter(model_path=str(MODEL_PATH), num_threads=1)
+        candidate.allocate_tensors()
+        if tuple(candidate.get_input_details()[0]["shape"]) != (1, 224, 224, 3):
+            raise RuntimeError("Unexpected input shape")
+        if candidate.get_output_details()[0]["shape"][-1] != len(CLASSES) or len(CLASSES) != 34:
+            raise RuntimeError("Unexpected V2 output classes")
+        _interpreter = candidate
 
     return _interpreter
 
@@ -82,10 +89,12 @@ def load_model():
 def preprocess(raw):
     try:
         image = Image.open(io.BytesIO(raw))
+        if image.width * image.height > 16_000_000:
+            raise HTTPException(status_code=422, detail="Image dimensions too large")
         image = image.convert("RGB")
         image = image.resize((224, 224))
 
-    except (UnidentifiedImageError, OSError) as exc:
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise HTTPException(
             status_code=422,
             detail="Invalid or unreadable image"
@@ -146,6 +155,11 @@ def dequantize_if_needed(values, detail):
 
 @app.get("/health")
 def health():
+    try:
+        with _lock:
+            load_model()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="V2 model not ready") from exc
     return {
         "status": "ok",
         "model_exists": MODEL_PATH.exists(),
@@ -173,7 +187,7 @@ async def predict(file: UploadFile = File(...)):
             detail="Unsupported image type"
         )
 
-    raw = await file.read()
+    raw = await file.read(8 * 1024 * 1024 + 1)
 
     if len(raw) > 8 * 1024 * 1024:
         raise HTTPException(
@@ -182,7 +196,8 @@ async def predict(file: UploadFile = File(...)):
         )
 
     try:
-        interpreter = load_model()
+        with _lock:
+            interpreter = load_model()
 
     except RuntimeError as exc:
         raise HTTPException(
@@ -200,16 +215,10 @@ async def predict(file: UploadFile = File(...)):
         inputs[0]
     )
 
-    interpreter.set_tensor(
-        inputs[0]["index"],
-        input_array
-    )
-
-    interpreter.invoke()
-
-    probabilities = interpreter.get_tensor(
-        outputs[0]["index"]
-    )
+    with _lock:
+        interpreter.set_tensor(inputs[0]["index"], input_array)
+        interpreter.invoke()
+        probabilities = interpreter.get_tensor(outputs[0]["index"])
 
     probabilities = dequantize_if_needed(
         probabilities,
