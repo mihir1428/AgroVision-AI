@@ -89,7 +89,9 @@
     @yield('content')
 </main>
 @auth
+@if(config('services.realtime.enabled', false))
 <script src="{{ rtrim(config('services.realtime.client_url'), '/') }}/socket.io/socket.io.js"></script>
+@endif
 <script>
 (function () {
     const wrap = document.getElementById('notificationWrap');
@@ -99,6 +101,7 @@
     const list = document.getElementById('notificationList');
     const userId = @json(auth()->id());
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+    const notificationFetchUrl = @json(route('notifications.latest'));
 
     function setUnreadCount(value) {
         const number = Math.max(0, Number(value || 0));
@@ -176,7 +179,54 @@
         setUnreadCount(unreadCount ?? (Number(count.textContent || 0) + 1));
     }
 
-    if (typeof io === 'function') {
+    // Use the authenticated Laravel API; no Socket.IO service needed on Render.
+    async function refreshNotifications() {
+        try {
+            const response = await fetch(notificationFetchUrl, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+            if (!response.ok) return;
+
+            const data = await response.json();
+            setUnreadCount(data.unread_count);
+            if (!list || !Array.isArray(data.notifications)) return;
+
+            const items = [];
+            for (const notification of data.notifications) {
+                const item = document.createElement('a');
+                item.className = 'notification-item' + (notification.read ? '' : ' unread');
+                const url = String(notification.url || '');
+                item.href = url.startsWith('/') && !url.startsWith('//') ? url : '/dashboard';
+                item.dataset.notificationId = notification.id || '';
+
+                const title = document.createElement('strong');
+                title.textContent = notification.title || 'AgroVision update';
+                const message = document.createElement('span');
+                message.textContent = notification.message || '';
+                const time = document.createElement('small');
+                time.textContent = notification.time || 'just now';
+                item.append(title, message, time);
+                items.push(item);
+            }
+            if (items.length === 0) {
+                const empty = document.createElement('div');
+                empty.id = 'notificationEmpty';
+                empty.className = 'notification-empty';
+                empty.textContent = 'No notifications yet.';
+                items.push(empty);
+            }
+            list.replaceChildren(...items);
+        } catch (error) {
+            console.debug('Notification polling unavailable.', error);
+        }
+    }
+
+    refreshNotifications();
+    setInterval(refreshNotifications, 12000);
+
+    if (@json(config('services.realtime.enabled', false)) && typeof io === 'function') {
         const socket = io(@json(config('services.realtime.client_url')));
         window.agrovisionSocket = socket;
 
