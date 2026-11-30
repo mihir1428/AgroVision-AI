@@ -16,19 +16,19 @@
         <div class="nav-links">
             <form class="language-switch" method="POST" action="{{ route('language.switch', app()->getLocale() === 'bn' ? 'en' : 'bn') }}">
                 @csrf
-                <button class="language-button" type="submit" aria-label="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}">🌐 {{ app()->getLocale() === 'bn' ? 'English' : 'বাংলা' }}</button>
+                <button class="language-button nav-pill" type="submit" aria-label="{{ app()->getLocale() === 'bn' ? 'Switch to English' : 'বাংলায় দেখুন' }}">🌐 {{ app()->getLocale() === 'bn' ? 'English' : 'বাংলা' }}</button>
             </form>
             @auth
-                <a href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
-                <a href="{{ route('predictions.create') }}">{{ __('Scan Leaf') }}</a>
-                <a href="{{ route('predictions.index') }}">{{ __('History') }}</a>
+                <a class="nav-pill {{ request()->routeIs('dashboard') ? 'nav-pill-active' : '' }}" href="{{ route('dashboard') }}">{{ __('Dashboard') }}</a>
+                <a class="nav-pill {{ request()->routeIs('predictions.create') ? 'nav-pill-active' : '' }}" href="{{ route('predictions.create') }}">{{ __('Scan Leaf') }}</a>
+                <a class="nav-pill {{ request()->routeIs('predictions.index') || request()->routeIs('predictions.show') ? 'nav-pill-active' : '' }}" href="{{ route('predictions.index') }}">{{ __('History') }}</a>
 
                 @if(auth()->user()->is_admin)
-                    <a href="{{ route('admin.dashboard') }}">{{ __('Admin') }}</a>
+                    <a class="nav-pill {{ request()->routeIs('admin.*') ? 'nav-pill-active' : '' }}" href="{{ route('admin.dashboard') }}">{{ __('Admin') }}</a>
                 @endif
 
                 <div class="notification-wrap" id="notificationWrap">
-                    <button type="button" class="notification-bell" id="notificationBell" aria-label="Notifications" aria-expanded="false">
+                    <button type="button" class="notification-bell nav-pill nav-pill-icon" id="notificationBell" aria-label="{{ __('Notifications') }}" aria-expanded="false">
                         <span aria-hidden="true">🔔</span>
                         <span class="notification-count {{ $unreadNotificationCount > 0 ? '' : 'hidden' }}" id="notificationCount">
                             {{ $unreadNotificationCount }}
@@ -67,11 +67,11 @@
 
                 <form method="POST" action="{{ route('logout') }}" class="inline">
                     @csrf
-                    <button class="link-button">{{ __('Logout') }}</button>
+                    <button type="submit" class="nav-pill nav-pill-logout">{{ __('Logout') }}</button>
                 </form>
             @else
-                <a href="{{ route('login') }}">{{ __('Login') }}</a>
-                <a class="btn btn-sm" href="{{ route('register') }}">{{ __('Create account') }}</a>
+                <a class="nav-pill {{ request()->routeIs('login') ? 'nav-pill-active' : '' }}" href="{{ route('login') }}">{{ __('Login') }}</a>
+                <a class="nav-pill {{ request()->routeIs('register') ? 'nav-pill-active' : '' }}" href="{{ route('register') }}">{{ __('Create account') }}</a>
             @endauth
         </div>
     </div>
