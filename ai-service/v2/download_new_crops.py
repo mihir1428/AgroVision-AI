@@ -23,11 +23,32 @@ def download(session, dataset, target, crop):
     target.mkdir(parents=True,exist_ok=True)
     endpoint = f'https://data.mendeley.com/public-api/datasets/{dataset}/files'
     def walk(folder, dest):
-        response = session.get(endpoint,params={'folder_id':folder,'version':1,'$limit':1000},timeout=90)
-        response.raise_for_status()
-        rows = response.json()
-        if not isinstance(rows,list) or len(rows)>=1000:
-            raise ValueError('Unexpected or truncated public file listing; use official Download All archive.')
+        rows=[]
+        seen_ids=set()
+        offset=0
+        for page in range(100):
+            response=session.get(endpoint,params={'folder_id':folder,'version':1,'$limit':100,'$start':offset},timeout=90)
+            response.raise_for_status()
+            payload=response.json()
+            if isinstance(payload,dict):
+                batch=next((payload[k] for k in ('results','files','items','data') if isinstance(payload.get(k),list)),None)
+            else:
+                batch=payload
+            if not isinstance(batch,list) or any(not isinstance(x,dict) for x in batch):
+                raise ValueError(f'{crop}: unexpected listing schema ({type(payload).__name__}); use official Download All archive as manual.zip.')
+            if not batch:
+                break
+            ids=[str(x.get('id') or x.get('filename') or x.get('name')) for x in batch]
+            if len(set(ids))!=len(ids) or seen_ids.intersection(ids):
+                raise ValueError(f'{crop}: API returned repeated file entries; use official Download All archive as manual.zip.')
+            seen_ids.update(ids)
+            rows.extend(batch)
+            offset+=len(batch)
+            if len(batch)<100:
+                break
+        else:
+            raise ValueError(f'{crop}: file listing exceeds safe pagination limit; use official archive.')
+        print(crop,'source listing:',len(rows),'entries',flush=True)
         for row in rows:
             name = row.get('filename') or row.get('name')
             if not name or Path(name).name!=name or name in ('.','..'):
