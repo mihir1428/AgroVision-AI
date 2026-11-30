@@ -36,6 +36,7 @@ class PredictionController extends Controller
                     $row['display_name'] = LocalizedDisease::name(null, $row['class'] ?? null);
                     return $row;
                 }, $result['top_predictions']),
+                'crop_pipeline' => $result['raw']['crop_pipeline'] ?? null,
                 'model_version' => $result['model_version'],
                 'is_demo' => $result['is_demo'],
             ],

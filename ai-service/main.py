@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, UnidentifiedImageError
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from crop_pipeline import crop_first_prediction
 
 BASE = Path(__file__).resolve().parent
 CLASSES = json.loads((BASE / 'classes.json').read_text())
@@ -51,6 +52,8 @@ async def predict(file: UploadFile = File(...)):
     probs = np.asarray(model.predict(x, verbose=0)[0], dtype=float)
     if len(probs) != len(CLASSES):
         raise HTTPException(500, f'Model output has {len(probs)} classes but classes.json has {len(CLASSES)}.')
-    top_idx = probs.argsort()[-3:][::-1]
-    top = [{'class': CLASSES[int(i)], 'confidence': float(probs[int(i)])} for i in top_idx]
-    return {'predicted_class': top[0]['class'], 'confidence': top[0]['confidence'], 'top_predictions': top, 'model_version': MODEL_VERSION, 'is_demo': False}
+    try:
+        result = crop_first_prediction(CLASSES, probs)
+    except ValueError as exc:
+        raise HTTPException(500, str(exc)) from exc
+    return {**result, 'model_version': MODEL_VERSION, 'is_demo': False}

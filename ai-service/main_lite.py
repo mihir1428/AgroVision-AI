@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, UnidentifiedImageError
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from ai_edge_litert.interpreter import Interpreter
+from crop_pipeline import crop_first_prediction
 
 
 BASE = Path(__file__).resolve().parent
@@ -221,22 +222,9 @@ async def predict(file: UploadFile = File(...)):
             detail="Class count mismatch"
         )
 
-    top_indices = np.argsort(
-        probabilities
-    )[-3:][::-1]
+    try:
+        result = crop_first_prediction(CLASSES, probabilities)
+    except ValueError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-    top = [
-        {
-            "class": CLASSES[int(i)],
-            "confidence": float(probabilities[i])
-        }
-        for i in top_indices
-    ]
-
-    return {
-        "predicted_class": top[0]["class"],
-        "confidence": top[0]["confidence"],
-        "top_predictions": top,
-        "model_version": MODEL_VERSION,
-        "is_demo": False
-    }
+    return {**result, "model_version": MODEL_VERSION, "is_demo": False}

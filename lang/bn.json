@@ -229,5 +229,22 @@
   "Bangla symptoms": "বাংলা লক্ষণ",
   "Bangla management": "বাংলা করণীয়",
   "ADMIN": "অ্যাডমিন",
-  "No confidence score is available for a failed analysis.": "বিশ্লেষণ ব্যর্থ হওয়ায় আস্থার কোনো মান পাওয়া যায়নি।"
+  "No confidence score is available for a failed analysis.": "বিশ্লেষণ ব্যর্থ হওয়ায় আস্থার কোনো মান পাওয়া যায়নি।",
+  "Crop-first analysis": "গাছ শনাক্ত করে রোগ বিশ্লেষণ",
+  "Stage 1 · Plant identification": "প্রথম ধাপ · গাছ শনাক্তকরণ",
+  "Stage 2 · Disease classification": "দ্বিতীয় ধাপ · রোগ শনাক্তকরণ",
+  "Estimated plant probability": "গাছটির আনুমানিক সম্ভাবনা",
+  "Derived by adding the model probabilities for all classes of this crop.": "এই গাছের সব শ্রেণির সম্ভাবনা যোগ করে হিসাব করা হয়েছে।",
+  "Probability within identified plant": "শনাক্ত করা গাছের মধ্যে রোগটির সম্ভাবনা",
+  "Plant inferred from the original winning crop–disease class.": "পুরোনো ফলাফলের সেরা শ্রেণি থেকে গাছের নাম দেখানো হয়েছে।",
+  "Only the original top-3 classes were saved for this older scan.": "পুরোনো স্ক্যানে শুধু আগের সেরা তিনটি শ্রেণি সংরক্ষিত ছিল।",
+  "Plant and disease stages are calculated from one trained 18-class model, not separate plant and disease models. Probabilities are estimates, not a diagnosis.": "গাছ ও রোগের দুটি ধাপ একই প্রশিক্ষিত ১৮-শ্রেণির মডেল থেকে হিসাব করা হয়েছে—দুটি আলাদা মডেল নয়। সম্ভাবনাগুলো অনুমান, নিশ্চিত রোগ নির্ণয় নয়।",
+  "Older scan: these are only the saved alternatives for the winning plant; a complete same-plant ranking requires a new scan.": "পুরোনো স্ক্যান: এই গাছের সংরক্ষিত বিকল্পগুলোই দেখানো হচ্ছে; একই গাছের পূর্ণ তালিকা পেতে নতুন স্ক্যান করুন।",
+  "Combined plant and disease probability": "গাছ ও রোগের সম্মিলিত সম্ভাবনা",
+  "Plant estimate": "গাছের সম্ভাবনা",
+  "Disease within plant": "গাছটির মধ্যে রোগের সম্ভাবনা",
+  "Tomato": "টমেটো",
+  "Potato": "আলু",
+  "Corn": "ভুট্টা",
+  "Bell Pepper": "ক্যাপসিকাম"
 }
