@@ -11,6 +11,7 @@ return [
     ],
 
     'realtime' => [
+        'enabled' => filter_var(env('REALTIME_ENABLED', false), FILTER_VALIDATE_BOOL),
         'url' => env('REALTIME_SERVICE_URL', 'http://127.0.0.1:3001'),
         'client_url' => env('REALTIME_CLIENT_URL', env('REALTIME_SERVICE_URL', 'http://127.0.0.1:3001')),
     ],
