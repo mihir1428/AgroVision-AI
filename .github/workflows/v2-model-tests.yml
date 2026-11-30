@@ -1,0 +1,48 @@
+name: V2 model integration
+on:
+  pull_request:
+    branches: [deployment/render]
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r ai-service/requirements.render.txt httpx
+      - name: Validate exact model and actual API inference
+        working-directory: ai-service
+        run: |
+          python - <<'PY'
+          import io, json, hashlib, resource, time
+          from pathlib import Path
+          from PIL import Image
+          from fastapi.testclient import TestClient
+          import main_lite
+          from crop_pipeline import crop_first_prediction
+          classes=json.loads(Path('classes_v2.json').read_text())
+          old=json.loads(Path('classes.json').read_text())
+          assert classes[:18]==old and len(set(classes))==34
+          assert hashlib.sha256(Path('models/agrovision-v2.tflite').read_bytes()).hexdigest()==main_lite.EXPECTED_SHA256
+          c=TestClient(main_lite.app)
+          h=c.get('/health')
+          assert h.status_code==200, h.text
+          assert h.json()['classes']==34
+          image=io.BytesIO()
+          Image.new('RGB',(224,224),(80,150,60)).save(image,'JPEG')
+          for i in range(10):
+              start=time.monotonic()
+              p=c.post('/predict',files={'file':('smoke.jpg',image.getvalue(),'image/jpeg')})
+              assert p.status_code==200,p.text
+              d=p.json()
+              assert d['predicted_class'] in classes and d['model_version'].endswith('-v2') and not d['is_demo']
+              print('Smoke inference ms',round((time.monotonic()-start)*1000,2))
+          assert c.post('/predict',files={'file':('bad.jpg',b'bad','image/jpeg')}).status_code==422
+          rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
+          print('CI process peak RSS MiB',rss)
+          assert rss<400,'CI smoke process exceeds proposed memory budget'
+          PY
