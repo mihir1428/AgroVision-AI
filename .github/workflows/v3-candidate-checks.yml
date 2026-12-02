@@ -1,0 +1,38 @@
+name: V3 candidate source checks
+on:
+  pull_request:
+    branches: [deployment/render]
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q ai-service/v3
+      - run: pip install pillow
+      - name: Validate field audit logic and notebook Python syntax
+        run: |
+          python - <<'PY'
+          import ast, json, sys, tempfile
+          from pathlib import Path
+          from PIL import Image
+          sys.path.insert(0,'ai-service/v3')
+          from prepare_field import MAP, fingerprint
+          labels=json.loads(Path('ai-service/classes_v2.json').read_text())
+          assert set(MAP.values()) <= set(labels)
+          nb=json.loads(Path('ai-service/v3/AgroVision_V3_Training.ipynb').read_text())
+          for cell in nb['cells']:
+              if cell['cell_type']=='code':
+                  code=''.join(line for line in cell['source'] if not line.lstrip().startswith('%'))
+                  ast.parse(code)
+          with tempfile.TemporaryDirectory() as tmp:
+              p=Path(tmp)/'a.png'
+              Image.new('RGB',(32,32),(10,20,30)).save(p)
+              a=fingerprint(p)
+              assert len(a[0])==64 and a[1]==0 and fingerprint(p)==a
+          print('Source checks passed; training and inference not executed by this job.')
+          PY
