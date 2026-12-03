@@ -1,0 +1,33 @@
+name: V4 candidate source checks
+on:
+  pull_request:
+    branches: [deployment/render]
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q ai-service/v4
+      - run: pip install pillow requests
+      - name: Check notebook and mappings
+        run: |
+          python - <<'PY'
+          import ast, json, sys
+          from pathlib import Path
+          sys.path.insert(0,'ai-service/v4')
+          from prepare_extra import SOURCES
+          classes=json.loads(Path('ai-service/classes_v2.json').read_text())
+          assert len(classes)==34
+          for crop, (_, _, mapping) in SOURCES.items():
+              assert {crop+'___'+v for v in mapping.values()} <= set(classes)
+          nb=json.loads(Path('ai-service/v4/AgroVision_V4_Training.ipynb').read_text())
+          for cell in nb['cells']:
+              if cell['cell_type']=='code':
+                  ast.parse(''.join(line for line in cell['source'] if not line.lstrip().startswith('%')))
+          print('Source and notebook checks passed. No training or dataset downloads executed.')
+          PY
