@@ -2,13 +2,13 @@
 Only explicitly mapped labels and original classification images are accepted.
 Extra source split is provisional; near-duplicate filtering is not capture-group proof.
 """
-import argparse,csv,json,random,sys,shutil
+import argparse,csv,json,random,sys,shutil,zipfile,hashlib,time
 from pathlib import Path
 import requests
 from PIL import Image
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'v2'))
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'v3'))
-from download_new_crops import download,unpack,norm
+from download_new_crops import unpack,norm
 from prepare_field import fingerprint,EXT,UNKNOWN
 
 SOURCES={
@@ -17,16 +17,69 @@ SOURCES={
  'Rice':('86s4jzj2m4',2,{'healthy':'healthy','brownspot':'Brown_spot','ricetungro':'Tungro','tungro':'Tungro'}),
 }
 SKIP=('augment','overlay','visualiz','annotation','boundingbox','mask','labelled','labeled','resized','yolo')
-class VersionSession(requests.Session):
-    def __init__(self,version):
-        super().__init__();self.version=version
-    def get(self,url,**kwargs):
-        if '/public-api/datasets/' in url:
-            kwargs['params']=dict(kwargs.get('params',{}),version=self.version)
-        return super().get(url,**kwargs)
+MAX_ARCHIVE_BYTES=12*1024**3
+
+def archive_ok(path):
+    return path.is_file() and zipfile.is_zipfile(path)
+
+def stage_archive(cache,manual,crop,dataset,version):
+    """Use a pinned complete archive, not a root-level file listing."""
+    supplied=manual/(crop+'.zip')
+    key=f'{crop}-{dataset}-v{version}'
+    if supplied.is_file():
+        if not archive_ok(supplied):
+            raise ValueError(f'Invalid manual ZIP: {supplied}')
+        with supplied.open('rb') as f:
+            digest=hashlib.file_digest(f,'sha256').hexdigest()
+        root=cache/(key+'-manual-'+digest[:16])
+        root.mkdir(parents=True,exist_ok=True)
+        target=root/'source.zip'
+        if not archive_ok(target):
+            tmp=root/'source.zip.part'
+            shutil.copyfile(supplied,tmp)
+            tmp.replace(target)
+        print(crop,'using validated manual archive',flush=True)
+        return root
+    root=cache/(key+'-archive')
+    root.mkdir(parents=True,exist_ok=True)
+    target=root/'source.zip'
+    if archive_ok(target):
+        print(crop,'reusing ZIP archive',flush=True)
+        return root
+    url=f'https://data.mendeley.com/public-api/zip/{dataset}/download/{version}'
+    tmp=root/'source.zip.part'
+    for attempt in range(3):
+        try:
+            print(crop,'downloading complete archive, attempt',attempt+1,flush=True)
+            with requests.get(url,stream=True,timeout=(30,180),
+                              headers={'User-Agent':'AgroVision research dataset preparation/4.1'}) as res:
+                res.raise_for_status()
+                total=0
+                with tmp.open('wb') as f:
+                    for chunk in res.iter_content(1024*1024):
+                        total+=len(chunk)
+                        if total>MAX_ARCHIVE_BYTES:
+                            raise ValueError('Download exceeds safe archive limit')
+                        f.write(chunk)
+            if not archive_ok(tmp):
+                raise ValueError('Server did not return a valid ZIP archive')
+            # Avoid stale extraction markers if a broken cached archive is replaced.
+            if target.exists():
+                extracted=root/'source__extracted'
+                if extracted.is_dir():shutil.rmtree(extracted)
+                (root/'source.zip.done').unlink(missing_ok=True)
+            tmp.replace(target)
+            print(crop,'ZIP downloaded:',total,'bytes',flush=True)
+            return root
+        except (requests.RequestException,OSError,ValueError) as exc:
+            tmp.unlink(missing_ok=True)
+            if attempt==2:
+                raise RuntimeError(f'{crop} archive download failed. Open https://data.mendeley.com/datasets/{dataset}/{version}, use Download All, save as {supplied}, and rerun audit.') from exc
+            time.sleep(3*(attempt+1))
 
 def main(a):
     a.out.mkdir(parents=True,exist_ok=True)
+    (a.out/'extra_source_audit.json').unlink(missing_ok=True)
     classes=json.loads((a.base/'classes.json').read_text())
     rows=list(csv.DictReader((a.base/'manifest.csv').open()))
     field=list(csv.DictReader((a.base/'field_test.csv').open()))
@@ -44,21 +97,13 @@ def main(a):
         if s in seen or any((h^old).bit_count()<=5 for old in hashes):return None
         seen.add(s);hashes.append(h);return s
     for crop,(dataset,version,mapping) in SOURCES.items():
-        root=a.cache/crop;root.mkdir(parents=True,exist_ok=True)
-        manual=a.manual/(crop+'.zip')
-        if manual.is_file() and not (root/'manual.zip').exists():shutil.copy2(manual,root/'manual.zip')
-        if not (root/'.download_complete').exists():
-            if not (root/'manual.zip').exists():
-                try:download(VersionSession(version),dataset,root,crop)
-                except Exception as e:
-                    raise RuntimeError(f'{crop} download failed. Official archive: https://data.mendeley.com/datasets/{dataset}/{version}. Save Download All as {manual} and rerun.') from e
-            (root/'.download_complete').touch()
+        root=stage_archive(a.cache,a.manual,crop,dataset,version)
         unpack(root,crop)
         buckets={};ignored=0
         for p in sorted(root.rglob('*')):
             if not p.is_file() or p.suffix.lower() not in EXT:continue
             parts=[norm(x) for x in p.relative_to(root).parts[:-1]]
-            if any(any(k in part for k in SKIP) for part in parts):continue
+            if any(any(k in part for k in SKIP if k!='resized' or crop!='Banana') for part in parts):continue
             matched={mapping[x] for x in parts if x in mapping}
             if len(matched)!=1:ignored+=1;continue
             label=crop+'___'+matched.pop()
@@ -67,7 +112,7 @@ def main(a):
             if s:buckets.setdefault(label,[]).append((p,s))
         required={crop+'___'+x for x in mapping.values()}
         if any(len(buckets.get(k,[]))<20 for k in required):
-            raise ValueError(f'{crop}: fewer than 20 unique images for mapped class(es): '+str({k:len(buckets.get(k,[])) for k in required})+'. Review source folders, overlap and label mapping before training.')
+            raise ValueError(f'{crop}: fewer than 20 unique images for mapped class(es): '+str({k:len(buckets.get(k,[])) for k in required})+'. Review source folders, overlap and label mapping before training. Source cache: '+str(root))
         report[crop]={'doi':f'10.17632/{dataset}.{version}','license':'CC BY 4.0','ignored_unmapped':ignored,'unique_by_class':{k:len(v) for k,v in buckets.items()}}
         for label,items in sorted(buckets.items()):
             random.Random(331).shuffle(items)
