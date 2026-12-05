@@ -32,7 +32,17 @@ jobs:
           h.raise_for_status()
           print("LIVE_HEALTH",h.json(),"seconds",round(time.monotonic()-start,3))
           assert h.json()["model_version"]==m.VERSION and h.json()["classes"]==34
-          engines=m.load()
+          # Wait for the requested staging release, not merely an older healthy instance.
+          f=io.BytesIO();Image.new("RGB",(320,240),(0,0,0)).save(f,"JPEG")
+          deadline=time.monotonic()+240
+          while True:
+              probe=s.post(URL+"/predict",files={"file":("blank.jpg",f.getvalue(),"image/jpeg")},timeout=60)
+              if probe.status_code==200 and probe.json().get("reason")=="insufficient_image_detail":
+                  break
+              if time.monotonic()>deadline:
+                  raise AssertionError("Blank-image fix not live: "+probe.text[:500])
+              time.sleep(5)
+          m.load()
           timings=[]; rows=[]
           old_url="https://agrovision-v51-staging.onrender.com"
           def check(raw,name,expected=None):
@@ -41,7 +51,7 @@ jobs:
               elapsed=time.monotonic()-t
               assert r.status_code==200,(name,r.status_code,r.text[:500])
               remote=r.json()
-              local=m.decision(*(f(m.preprocess(raw)) for f in engines))
+              local=m.predict_bytes(raw)
               assert remote["model_version"]==m.VERSION and remote["is_demo"] is False and remote["experimental"] is True
               assert remote["inconclusive"]==local["inconclusive"],(name,remote,local)
               assert remote["predicted_class"]==local["predicted_class"],(name,remote,local)
@@ -49,6 +59,8 @@ jobs:
                   assert remote["confidence"] is None and remote["top_predictions"]==[]
               else:
                   assert abs(remote["confidence"]-local["confidence"])<.002
+              if expected is None:
+                  assert remote["reason"]=="insufficient_image_detail",remote
               timings.append(elapsed)
               row={"sample":name,"expected_crop":expected,"class":remote["predicted_class"],"reason":remote["reason"],"seconds":round(elapsed,3),"sha256":hashlib.sha256(raw).hexdigest()}
               old=s.post(old_url+"/predict",files={"file":("leaf.jpg",raw,"image/jpeg")},timeout=90)
@@ -67,7 +79,7 @@ jobs:
               check(f.getvalue(),"synthetic_"+str(color))
           # Public PlantDoc test images: regression, NOT independent unseen validation.
           origin="https://api.github.com/repos/pratikkayal/PlantDoc-Dataset"
-          commit=s.get(origin+"/commits/HEAD",timeout=45);commit.raise_for_status();sha=commit.json()["sha"]
+          sha="5467f6012d78d1c446145d5f582da6096f852ae8"
           tree=s.get(origin+"/git/trees/"+sha,params={"recursive":"1"},timeout=60);tree.raise_for_status()
           from urllib.parse import quote
           groups={"Tomato":"Tomato","Potato":"Potato","Bell":"Pepper","Corn":"Corn","Apple":"Unknown","Grape":"Unknown"}
