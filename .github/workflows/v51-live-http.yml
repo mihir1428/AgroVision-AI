@@ -1,0 +1,91 @@
+name: V5.1 live HTTP regression
+on:
+  push:
+    branches: [feature/v5-1-staging]
+    paths: ['.github/workflows/v51-live-http.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r ai-service/requirements.render.txt requests
+      - name: Exercise actual Render HTTP inference
+        working-directory: ai-service
+        run: |
+          python -u - <<'PY'
+          import io,json,time,statistics,hashlib,random
+          import requests
+          from PIL import Image
+          import main_v51 as m
+          URL="https://agrovision-v51-staging.onrender.com"
+          s=requests.Session()
+          start=time.monotonic()
+          h=s.get(URL+"/health",timeout=120)
+          h.raise_for_status()
+          print("LIVE_HEALTH",h.json(),"seconds",round(time.monotonic()-start,3))
+          assert h.json()["model_version"]==m.VERSION and h.json()["classes"]==34
+          engines=m.load()
+          timings=[]; rows=[]
+          def check(raw,name,expected=None):
+              t=time.monotonic()
+              r=s.post(URL+"/predict",files={"file":("leaf.jpg",raw,"image/jpeg")},timeout=90)
+              elapsed=time.monotonic()-t
+              r.raise_for_status()
+              remote=r.json()
+              local=m.decision(*(f(m.preprocess(raw)) for f in engines))
+              assert remote["model_version"]==m.VERSION and remote["is_demo"] is False and remote["experimental"] is True
+              assert remote["inconclusive"]==local["inconclusive"],(name,remote,local)
+              assert remote["predicted_class"]==local["predicted_class"],(name,remote,local)
+              if remote["inconclusive"]:
+                  assert remote["confidence"] is None and remote["top_predictions"]==[]
+              else:
+                  assert abs(remote["confidence"]-local["confidence"])<.002
+              timings.append(elapsed)
+              row={"sample":name,"expected_crop":expected,"class":remote["predicted_class"],"reason":remote["reason"],"seconds":round(elapsed,3),"sha256":hashlib.sha256(raw).hexdigest()}
+              rows.append(row);print("LIVE_RESULT",json.dumps(row))
+          bad=s.post(URL+"/predict",files={"file":("bad.jpg",b"invalid","image/jpeg")},timeout=60)
+          assert bad.status_code==422,bad.text
+          unsupported=s.post(URL+"/predict",files={"file":("bad.txt",b"invalid","text/plain")},timeout=60)
+          assert unsupported.status_code==415,unsupported.text
+          for color in [(0,0,0),(255,255,255),(70,130,50)]:
+              f=io.BytesIO();Image.new("RGB",(320,240),color).save(f,"JPEG")
+              check(f.getvalue(),"synthetic_"+str(color))
+          # Public PlantDoc test images: regression, NOT independent unseen validation.
+          origin="https://api.github.com/repos/pratikkayal/PlantDoc-Dataset"
+          commit=s.get(origin+"/commits/HEAD",timeout=45);commit.raise_for_status();sha=commit.json()["sha"]
+          tree=s.get(origin+"/git/trees/"+sha,params={"recursive":"1"},timeout=60);tree.raise_for_status()
+          from urllib.parse import quote
+          groups={"Tomato":"Tomato","Potato":"Potato","Bell_pepper":"Pepper","Corn":"Corn","Apple":"Unknown","Grape":"Unknown"}
+          paths={k:[] for k in groups}
+          for item in tree.json()["tree"]:
+              p=item["path"];parts=p.split("/")
+              if len(parts)<3 or parts[0].lower()!="test" or not p.lower().endswith((".jpg",".jpeg",".png")):continue
+              for prefix in groups:
+                  if parts[1].lower().startswith(prefix.lower()):paths[prefix].append(p)
+          rng=random.Random(51)
+          for key in groups:
+              pool=sorted(paths[key])
+              assert len(pool)>=2,(key,pool)
+              for p in rng.sample(pool,2):
+                  raw=s.get("https://raw.githubusercontent.com/pratikkayal/PlantDoc-Dataset/"+sha+"/"+quote(p,safe="/"),timeout=45)
+                  raw.raise_for_status()
+                  # Decode and re-encode to a supported JPEG; same bytes sent to both engines.
+                  f=io.BytesIO()
+                  with Image.open(io.BytesIO(raw.content)) as img:
+                      img.convert("RGB").save(f,"JPEG",quality=95)
+                  check(f.getvalue(),p,groups[key])
+          field=[r for r in rows if r["expected_crop"] is not None]
+          known=[r for r in field if r["expected_crop"]!="Unknown"]
+          unknown=[r for r in field if r["expected_crop"]=="Unknown"]
+          correct=sum(r["class"] is not None and r["class"].split("___")[0]==r["expected_crop"] for r in known)
+          accepted=sum(r["class"] is not None for r in known)
+          false_accept=sum(r["class"] is not None for r in unknown)
+          print("SUMMARY",json.dumps({"plantdoc_commit":sha,"known_correct_diagnosis_crop":correct,"known_accepted":accepted,"known_total":len(known),"unknown_disease_false_accept":false_accept,"unknown_total":len(unknown),"all_http_local_decisions_match":True,"median_seconds":statistics.median(timings),"max_seconds":max(timings),"note":"Small regression sample, not independent field accuracy."}))
+          PY
