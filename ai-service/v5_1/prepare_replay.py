@@ -5,6 +5,7 @@ from pathlib import Path
 from PIL import Image,ImageOps
 from visual_audit import open_inner
 from quality_audit import dhash,MAX_BYTES
+from prepare_sources import fetch,SOURCES
 
 SERVICE=Path(__file__).resolve().parents[1]
 
@@ -93,7 +94,20 @@ def main(drive,work):
         if len(rr)<15: raise RuntimeError("Insufficient unique candidates for "+crop)
         random.Random(551).shuffle(rr)
         n=max(3,round(len(rr)*.15))
-        with open_inner(root,crop) as arc:
+        source_root=root
+        if not (root/(crop+".zip")).is_file():
+            source_root=work/"recovered_source_archives"
+            source_root.mkdir(parents=True,exist_ok=True)
+            print(crop,"archive missing on Drive; recovering to local disk",flush=True)
+            archive=fetch(source_root,crop,SOURCES[crop])
+            expected=json.loads((root/(crop+"_inventory.json")).read_text())["archive_sha256"]
+            with archive.open("rb") as f:
+                actual=hashlib.file_digest(f,"sha256").hexdigest()
+            if actual!=expected:
+                print("Archive packaging hash differs; every selected image must match its audited SHA256",flush=True)
+            else:
+                print(crop,"archive SHA256 MATCH",flush=True)
+        with open_inner(source_root,crop) as arc:
             for i,r in enumerate(rr):
                 with arc.open(r["member"]) as f: raw=f.read(MAX_BYTES+1)
                 if len(raw)>MAX_BYTES or hashlib.sha256(raw).hexdigest()!=r["sha256"]:
