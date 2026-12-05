@@ -1,0 +1,39 @@
+name: V5.2 staging checks
+on:
+  push:
+    branches: [feature/v5-2-staging]
+  pull_request:
+    branches: [deployment/render]
+permissions:
+  contents: read
+jobs:
+  inference:
+    if: github.event_name == 'push' || github.head_ref == 'feature/v5-2-staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r ai-service/requirements.render.txt httpx
+      - run: python -m unittest discover -s tests -p test_v52_smoke.py -v
+        working-directory: ai-service
+  laravel:
+    if: github.event_name == 'push' || github.head_ref == 'feature/v5-2-staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, sqlite3, pdo_sqlite, gd
+      - run: mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan test
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
