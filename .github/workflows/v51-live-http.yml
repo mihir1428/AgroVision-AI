@@ -25,6 +25,7 @@ jobs:
           from PIL import Image
           import main_v51 as m
           URL="https://agrovision-v51-staging.onrender.com"
+          print("RETEST: deployed resize fix bcfc3fea")
           s=requests.Session()
           start=time.monotonic()
           h=s.get(URL+"/health",timeout=120)
@@ -54,6 +55,9 @@ jobs:
           assert bad.status_code==422,bad.text
           unsupported=s.post(URL+"/predict",files={"file":("bad.txt",b"invalid","text/plain")},timeout=60)
           assert unsupported.status_code==415,unsupported.text
+          for size in [(1300,956),(956,1300)]:
+              f=io.BytesIO();Image.new("RGB",size,(80,140,60)).save(f,"JPEG")
+              check(f.getvalue(),"resize_regression_"+str(size))
           for color in [(0,0,0),(255,255,255),(70,130,50)]:
               f=io.BytesIO();Image.new("RGB",(320,240),color).save(f,"JPEG")
               check(f.getvalue(),"synthetic_"+str(color))
