@@ -2,6 +2,7 @@
 
 return [
     'ai' => [
+        'experimental_v51' => filter_var(env('AI_EXPERIMENTAL_V51', false), FILTER_VALIDATE_BOOL),
         'url' => env('AI_SERVICE_URL', 'http://127.0.0.1:8001'),
         'timeout' => (int) env('AI_SERVICE_TIMEOUT', 30),
         'allow_demo_fallback' => filter_var(env('AI_ALLOW_DEMO_FALLBACK', false), FILTER_VALIDATE_BOOL),
