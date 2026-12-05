@@ -37,7 +37,7 @@ jobs:
               t=time.monotonic()
               r=s.post(URL+"/predict",files={"file":("leaf.jpg",raw,"image/jpeg")},timeout=90)
               elapsed=time.monotonic()-t
-              r.raise_for_status()
+              assert r.status_code==200,(name,r.status_code,r.text[:500])
               remote=r.json()
               local=m.decision(*(f(m.preprocess(raw)) for f in engines))
               assert remote["model_version"]==m.VERSION and remote["is_demo"] is False and remote["experimental"] is True
@@ -62,13 +62,13 @@ jobs:
           commit=s.get(origin+"/commits/HEAD",timeout=45);commit.raise_for_status();sha=commit.json()["sha"]
           tree=s.get(origin+"/git/trees/"+sha,params={"recursive":"1"},timeout=60);tree.raise_for_status()
           from urllib.parse import quote
-          groups={"Tomato":"Tomato","Potato":"Potato","Bell_pepper":"Pepper","Corn":"Corn","Apple":"Unknown","Grape":"Unknown"}
+          groups={"Tomato":"Tomato","Potato":"Potato","Bell":"Pepper","Corn":"Corn","Apple":"Unknown","Grape":"Unknown"}
           paths={k:[] for k in groups}
           for item in tree.json()["tree"]:
               p=item["path"];parts=p.split("/")
               if len(parts)<3 or parts[0].lower()!="test" or not p.lower().endswith((".jpg",".jpeg",".png")):continue
               for prefix in groups:
-                  if parts[1].lower().startswith(prefix.lower()):paths[prefix].append(p)
+                  if parts[1].lower().replace("_"," ").startswith(prefix.lower()):paths[prefix].append(p)
           rng=random.Random(51)
           for key in groups:
               pool=sorted(paths[key])
@@ -79,7 +79,10 @@ jobs:
                   # Decode and re-encode to a supported JPEG; same bytes sent to both engines.
                   f=io.BytesIO()
                   with Image.open(io.BytesIO(raw.content)) as img:
-                      img.convert("RGB").save(f,"JPEG",quality=95)
+                      img=img.convert("RGB")
+                      print("SOURCE_DIMENSIONS",p,img.size)
+                      img.thumbnail((1600,1600))
+                      img.save(f,"JPEG",quality=92)
                   check(f.getvalue(),p,groups[key])
           field=[r for r in rows if r["expected_crop"] is not None]
           known=[r for r in field if r["expected_crop"]!="Unknown"]
