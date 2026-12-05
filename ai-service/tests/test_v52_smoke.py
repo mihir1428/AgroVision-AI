@@ -25,6 +25,20 @@ class StagingSmoke(unittest.TestCase):
                 self.assertIn(d["predicted_class"],m.CLASSES)
             self.assertEqual(c.post("/predict",files={"file":("bad.jpg",b"bad","image/jpeg")}).status_code,422)
             self.assertLess(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,400)
+    def test_uniform_images_rejected(self):
+        with TestClient(m.app) as c:
+            for color in [(0,0,0),(255,255,255),(70,130,50)]:
+                for size in [(320,240),(240,320),(224,224)]:
+                    b=io.BytesIO()
+                    Image.new("RGB",size,color).save(b,"JPEG")
+                    r=c.post("/predict",files={"file":("blank.jpg",b.getvalue(),"image/jpeg")})
+                    self.assertEqual(r.status_code,200,r.text)
+                    d=r.json()
+                    self.assertTrue(d["inconclusive"])
+                    self.assertEqual(d["reason"],"insufficient_image_detail")
+                    self.assertIsNone(d["predicted_class"])
+                    self.assertIsNone(d["confidence"])
+                    self.assertEqual(d["top_predictions"],[])
     def test_resize_rounding_regression(self):
         for size in [(1300,956),(956,1300),(540,405),(252,162),(224,224),(4000,3000)]:
             with self.subTest(size=size):

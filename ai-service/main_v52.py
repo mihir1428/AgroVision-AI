@@ -54,7 +54,10 @@ def load():
         _models=(engine(crop,CROP_SHA,8),engine(disease,DISEASE_SHA,34))
     return _models
 
-def preprocess(raw):
+class UniformImage(Exception):
+    pass
+
+def preprocess(raw, *, reject_uniform=False):
     # Match training's zero-padded aspect-ratio-preserving resize, no EXIF rotation.
     # PIL JPEG decoding and NumPy interpolation need real-photo parity testing.
     try:
@@ -68,6 +71,12 @@ def preprocess(raw):
             if min(rh,rw)<1:raise ValueError("Extreme aspect ratio")
             py,px=max(0,int(np.floor((224-rhf)/2))),max(0,int(np.floor((224-rwf)/2)))
             a=np.asarray(im.convert("RGB"))
+            if reject_uniform:
+                # Detect near-constant source images before zero padding. A narrow
+                # conservative screen, not a general leaf or OOD detector.
+                sample=a[::max(1,h//128),::max(1,w//128),:]
+                if np.all(np.ptp(sample,axis=(0,1))<=2):
+                    raise UniformImage()
             yy=np.clip((np.arange(rh,dtype=np.float32)+.5)*(h/rh)-.5,0,h-1)
             xx=np.clip((np.arange(rw,dtype=np.float32)+.5)*(w/rw)-.5,0,w-1)
             y0=yy.astype(int);x0=xx.astype(int);y1=np.minimum(y0+1,h-1);x1=np.minimum(x0+1,w-1)
@@ -114,14 +123,22 @@ def health():
 @app.get("/")
 def home():return {"model_version":VERSION,"experimental":True,"health":"/health"}
 
-@app.post("/predict")
-async def predict(file:UploadFile=File(...)):
-    if file.content_type not in {"image/jpeg","image/png","image/webp"}:raise HTTPException(415,"Unsupported image type")
-    raw=await file.read(8*1024*1024+1)
-    if len(raw)>8*1024*1024:raise HTTPException(413,"Image exceeds 8 MB")
-    x=preprocess(raw)
+def predict_bytes(raw):
+    try:
+        x=preprocess(raw,reject_uniform=True)
+    except UniformImage:
+        return {"model_version":VERSION,"is_demo":False,"experimental":True,
+                "inconclusive":True,"reason":"insufficient_image_detail",
+                "predicted_class":None,"confidence":None,"top_predictions":[],"crop_pipeline":None}
     try:
         with _lock:
             c,d=load()
             return decision(c(x),d(x))
     except Exception as e:raise HTTPException(503,"Experimental inference unavailable") from e
+
+@app.post("/predict")
+async def predict(file:UploadFile=File(...)):
+    if file.content_type not in {"image/jpeg","image/png","image/webp"}:raise HTTPException(415,"Unsupported image type")
+    raw=await file.read(8*1024*1024+1)
+    if len(raw)>8*1024*1024:raise HTTPException(413,"Image exceeds 8 MB")
+    return predict_bytes(raw)
