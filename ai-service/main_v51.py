@@ -125,3 +125,7 @@ async def predict(file:UploadFile=File(...)):
             c,d=load()
             return decision(c(x),d(x))
     except Exception as e:raise HTTPException(503,"Experimental inference unavailable") from e
+
+# Keep the original V5.1 endpoint available; mount V5.2 separately for comparison.
+from main_v52 import app as v52_app
+app.mount("/v52", v52_app)
