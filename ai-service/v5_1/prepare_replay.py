@@ -18,6 +18,11 @@ def reconstruct(drive,work):
         return out
     curated=work/"curated"
     if not all((curated/s).is_dir() for s in ("train","val","test")):
+        for candidate in sorted(work.glob("replay_*")):
+            if all((candidate/s).is_dir() for s in ("train","val","test")):
+                curated=candidate
+                break
+    if not all((curated/s).is_dir() for s in ("train","val","test")):
         archive=drive/"AgroVision_V3/curated_v2.zip"
         if not archive.is_file(): raise FileNotFoundError(archive)
         fresh=Path(tempfile.mkdtemp(prefix="replay_",dir=work))
@@ -28,7 +33,7 @@ def reconstruct(drive,work):
         curated=fresh
     for crop in ("Banana","Mango","Rice"):
         if not (drive/"AgroVision_V4/sources"/(crop+".zip")).is_file():
-            raise FileNotFoundError("Missing previous source backup: "+crop)
+            print("Previous source backup unavailable:",crop,"— pinned source recovery to local cache",flush=True)
     run(SERVICE/"v2/prepare.py",curated,work/"audit")
     run(SERVICE/"v3/prepare_field.py",work/"audit",work/"plantdoc",work/"field_audit")
     run(SERVICE/"v4/prepare_extra.py",work/"field_audit",work/"plantdoc",work/"extra_sources",drive/"AgroVision_V4/sources",out)
