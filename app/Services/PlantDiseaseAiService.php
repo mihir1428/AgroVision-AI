@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
+use App\Support\PredictionSafety;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -103,7 +104,7 @@ class PlantDiseaseAiService
                 'error' => $e->getMessage(),
             ]);
 
-            if (app()->environment('production') || !config('services.ai.allow_demo_fallback')) {
+            if (app()->environment('production') || config('services.ai.experimental_v51', false) || !config('services.ai.allow_demo_fallback')) {
                 throw new RuntimeException(
                     'AI service is unavailable: ' .
                     $e->getMessage(),
@@ -117,6 +118,12 @@ class PlantDiseaseAiService
 
     private function normalize(array $data): array
     {
+        if (($data['model_version'] ?? '') === 'agrovision-mobilenetv3-tflite-v5.1') {
+            return $this->normalizeV51($data);
+        }
+        if (($data['experimental'] ?? false) === true) {
+            throw new RuntimeException('Unexpected experimental model.');
+        }
         if (!isset(
             $data['predicted_class'],
             $data['confidence']
@@ -160,6 +167,54 @@ class PlantDiseaseAiService
 
             'raw' => $data,
         ];
+    }
+
+    private function normalizeV51(array $data): array
+    {
+        if (!config('services.ai.experimental_v51', false) || app()->environment('production')
+            || ($data['experimental'] ?? null) !== true || ($data['is_demo'] ?? null) !== false
+            || !is_bool($data['inconclusive'] ?? null)) {
+            throw new RuntimeException('Experimental model not enabled or invalid.');
+        }
+        $version = 'agrovision-mobilenetv3-tflite-v5.1';
+        if ($data['inconclusive']) {
+            if (!array_key_exists('predicted_class', $data) || $data['predicted_class'] !== null
+                || !array_key_exists('confidence', $data) || $data['confidence'] !== null
+                || ($data['top_predictions'] ?? null) !== []
+                || !in_array($data['reason'] ?? null, ['unsupported_or_unknown','uncertain_crop','model_disagreement','uncertain_disease'], true)) {
+                throw new RuntimeException('Invalid inconclusive response.');
+            }
+            return ['predicted_class'=>PredictionSafety::MISMATCH,'confidence'=>0.0,
+                'top_predictions'=>[],'model_version'=>$version,'is_demo'=>false,'raw'=>$data];
+        }
+        $score = static fn ($v) => (is_int($v) || is_float($v)) && is_finite((float) $v) && $v >= 0 && $v <= 1;
+        $class = $data['predicted_class'] ?? null;
+        $confidence = $data['confidence'] ?? null;
+        $pipeline = $data['crop_pipeline'] ?? [];
+        $top = $data['top_predictions'] ?? null;
+        if (!is_string($class) || !in_array($class, config('plant_diseases.classes'), true)
+            || !$score($confidence) || $confidence < .7 || !is_array($pipeline)
+            || ($pipeline['method'] ?? null) !== 'independent_crop_disease_agreement'
+            || ($pipeline['independent_plant_model'] ?? null) !== true
+            || ($pipeline['plant_class'] ?? null) !== explode('___', $class, 2)[0]
+            || !$score($pipeline['plant_confidence'] ?? null) || $pipeline['plant_confidence'] < .5
+            || !$score($pipeline['plant_margin'] ?? null) || $pipeline['plant_margin'] < .05
+            || !$score($pipeline['disease_confidence'] ?? null) || abs($pipeline['disease_confidence']-$confidence)>1e-6
+            || !is_array($top) || !array_is_list($top) || count($top)<1 || count($top)>3
+            || !is_array($top[0]) || ($top[0]['class'] ?? null)!==$class) {
+            throw new RuntimeException('Invalid experimental diagnosis.');
+        }
+        $last=1.0; $seen=[];
+        foreach ($top as $row) {
+            if (!is_array($row) || !in_array($row['class'] ?? null, config('plant_diseases.classes'), true)
+                || explode('___', $row['class'], 2)[0] !== $pipeline['plant_class']
+                || !$score($row['confidence'] ?? null) || $row['confidence']>$last
+                || isset($seen[$row['class']])) throw new RuntimeException('Invalid experimental ranking.');
+            $last=$row['confidence']; $seen[$row['class']]=true;
+        }
+        if (abs($top[0]['confidence']-$confidence)>1e-6) throw new RuntimeException('Invalid experimental score.');
+        return ['predicted_class'=>$class,'confidence'=>(float) $confidence,
+            'top_predictions'=>$top,'model_version'=>$version,'is_demo'=>false,'raw'=>$data];
     }
 
     private function demoPrediction(UploadedFile $image): array
