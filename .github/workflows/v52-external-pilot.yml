@@ -1,0 +1,25 @@
+name: V5.2 external source pilot
+on:
+  push:
+    branches: [feature/v5-1-staging]
+    paths: ['.github/workflows/v52-external-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  field-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r ai-service/requirements.render.txt requests
+      - run: python -u external_pilot.py
+        working-directory: ai-service
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: external-pilot-report
+          path: ai-service/external_pilot_report.json
