@@ -1,5 +1,5 @@
 """Experimental V5.1 API. Explicit opt-in entrypoint; V2 remains production default."""
-import hashlib,io,threading
+import hashlib,io,threading,os
 from pathlib import Path
 import json
 import numpy as np
@@ -9,7 +9,8 @@ from ai_edge_litert.interpreter import Interpreter
 
 BASE=Path(__file__).resolve().parent
 MODELS=BASE/"models/v51"
-VERSION="agrovision-mobilenetv3-tflite-v5.1"
+MANGO_ONLY=os.getenv("AGROVISION_MANGO_ONLY","false").lower()=="true"
+VERSION="agrovision-mobilenetv3-tflite-v5.1"+("-mango" if MANGO_ONLY else "")
 CROP_SHA="dce155d3100db0dcaf56b30f58d45079c98475de68a8efc2074bb4d3b5dc7b95"
 DISEASE_SHA="68910fb31932951fbad43ee3431139b6a8e20c18753c7fedab68ced3400532c4"
 CLASSES=json.loads((BASE/"classes_v2.json").read_text())
@@ -88,6 +89,7 @@ def decision(c,d):
     ranked=sorted(indices,key=lambda i:-d[i])
     reason=None
     if plant=="Unknown":reason="unsupported_or_unknown"
+    elif MANGO_ONLY and plant!="Mango":reason="disabled_crop"
     elif cs<POLICY[0] or margin<POLICY[1]:reason="uncertain_crop"
     elif CLASSES[global_i].split("___")[0]!=plant:reason="model_disagreement"
     elif not ranked or d[ranked[0]]<POLICY[2]:reason="uncertain_disease"
@@ -107,7 +109,7 @@ def health():
     try:
         with _lock:load()
     except Exception as e:raise HTTPException(503,"Experimental model unavailable") from e
-    return {"status":"ok","model_version":VERSION,"classes":34,"crop_classes":8,"experimental":True}
+    return {"status":"ok","model_version":VERSION,"classes":34,"crop_classes":8,"experimental":True,"supported_crops":["Mango"] if MANGO_ONLY else CROPS[:-1],"supported_classes":8 if MANGO_ONLY else 34}
 
 @app.get("/")
 def home():return {"model_version":VERSION,"experimental":True,"health":"/health"}
