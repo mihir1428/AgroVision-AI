@@ -18,7 +18,7 @@ final class PredictionSafety
 
     public static function confirm(array $result, ?string $selected): array
     {
-        if (!$selected) return $result;
+        if ($result['predicted_class'] === self::MISMATCH || !$selected) return $result;
         $detected = explode('___', $result['predicted_class'], 2)[0];
         $raw = $result['raw'] ?? [];
         $raw['crop_confirmation'] = [
