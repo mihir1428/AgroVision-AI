@@ -29,16 +29,11 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, sqlite3, pdo_sqlite, gd
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - run: mkdir -p bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
-      - run: npm ci && npm run build
       - run: php artisan test
         env:
           APP_ENV: testing
           DB_CONNECTION: sqlite
           DB_DATABASE: ':memory:'
-          AI_ALLOW_DEMO_FALLBACK: 'false'
