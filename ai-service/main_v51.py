@@ -62,10 +62,10 @@ def preprocess(raw):
             if im.format not in ("JPEG","PNG","WEBP") or w*h>16_000_000 or min(w,h)<1:
                 raise ValueError("Unsupported image dimensions or format")
             ratio=np.float32(max(w/224,h/224))
-            rhf=np.float32(h)/ratio;rwf=np.float32(w)/ratio
+            rhf=min(224.0,float(np.float32(h)/ratio));rwf=min(224.0,float(np.float32(w)/ratio))
             rh,rw=int(rhf),int(rwf)
             if min(rh,rw)<1:raise ValueError("Extreme aspect ratio")
-            py,px=int(np.floor((224-rhf)/2)),int(np.floor((224-rwf)/2))
+            py,px=max(0,int(np.floor((224-rhf)/2))),max(0,int(np.floor((224-rwf)/2)))
             a=np.asarray(im.convert("RGB"))
             yy=np.clip((np.arange(rh,dtype=np.float32)+.5)*(h/rh)-.5,0,h-1)
             xx=np.clip((np.arange(rw,dtype=np.float32)+.5)*(w/rw)-.5,0,w-1)
