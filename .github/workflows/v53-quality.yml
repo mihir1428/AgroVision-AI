@@ -1,0 +1,28 @@
+name: V5.3 selective source and quality audit
+on:
+  push:
+    branches: [feature/field-adaptation-v5-3]
+    paths: ['ai-service/v5_3/quality_inventory.py', '.github/workflows/v53-quality.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests pillow
+      - run: python -u ai-service/v5_3/quality_inventory.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v53-quality-audit
+          path: |
+            corn_file_inventory.json
+            banana_quality_report.json
+            banana_candidate_manifest.json
+            audit_errors.json
