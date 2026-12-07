@@ -6,6 +6,8 @@ from pathlib import Path
 import requests
 from PIL import Image
 import main_v52 as m
+import numpy as np
+from PIL import ImageOps
 
 SOURCES=[
  ("Banana","wzshm7ky49",1,{"healthy":"Banana___healthy","sigatoka":"Banana___Sigatoka","sigatoka disease":"Banana___Sigatoka"},True),
@@ -30,6 +32,7 @@ def fetch(s,folder,ident,version):
                 n+=len(b)
                 if n>MAX_ARCHIVE:raise ValueError("Archive size limit")
                 f.write(b)
+    if not zipfile.is_zipfile(p):raise ValueError("Download is not ZIP")
     return p
 def inspect(z,labels,test_only,inventory,groups,depth=0,prefix=""):
     for info in z.infolist():
@@ -70,6 +73,7 @@ def main():
     h=s.get(URL+"/v52/health",timeout=120);h.raise_for_status()
     assert h.json()["model_version"]==m.VERSION and h.json()["supported_classes"]==34
     rows=[];failures=[];seen=[]
+    ce,de=m.load()
     with tempfile.TemporaryDirectory() as tmp:
         for crop,ident,version,labels,test_only in SOURCES:
             try:
@@ -86,6 +90,19 @@ def main():
                         if any(digest==d or (dh^v).bit_count()<=4 for d,v in seen):continue
                         seen.append((digest,dh));selected+=1
                         rec={"source":ident,"path":path,"truth":label,"sha256":digest,"dhash":f"{dh:016x}"}
+                        def heads(b):
+                            x=m.preprocess(b);c,d=ce(x),de(x)
+                            ci=int(np.argmax(c));di=int(np.argmax(d))
+                            ix=[i for i,k in enumerate(m.CLASSES) if k.startswith(label.split("___")[0]+"___")]
+                            best=max(ix,key=lambda i:d[i])
+                            return {"crop":m.CROPS[ci],"crop_score":float(c[ci]),"disease":m.CLASSES[di],"disease_score":float(d[di]),"truth_crop_best":m.CLASSES[best],"truth_crop_best_score":float(d[best]),"truth_score":float(d[m.CLASSES.index(label)])}
+                        rec["raw_heads"]=heads(raw)
+                        with Image.open(io.BytesIO(raw)) as im:
+                            rec["dimensions"]=list(im.size);rec["orientation"]=im.getexif().get(274,1)
+                            oriented=ImageOps.exif_transpose(im).convert("RGB")
+                            for key,view in (("oriented",oriented),("center_crop",ImageOps.fit(oriented,(224,224)))):
+                                buf=io.BytesIO();view.save(buf,"PNG")
+                                rec[key]=heads(buf.getvalue())
                         for name,root in (("v51",URL),("v52",URL+"/v52")):
                             t=time.monotonic()
                             resp=s.post(root+"/predict",files={"file":("leaf"+Path(path).suffix.lower(),raw,Image.MIME.get(Image.open(io.BytesIO(raw)).format,"application/octet-stream"))},timeout=60)
