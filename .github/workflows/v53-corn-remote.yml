@@ -1,0 +1,26 @@
+name: V5.3 Corn bounded archive inventory
+on:
+  push:
+    branches: [feature/field-adaptation-v5-3]
+    paths: ['ai-service/v5_3/corn_remote_inventory.py','.github/workflows/v53-corn-remote.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - run: python -u ai-service/v5_3/corn_remote_inventory.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corn-remote-inventory
+          path: |
+            corn_remote_report.json
+            corn_remote_members.json
