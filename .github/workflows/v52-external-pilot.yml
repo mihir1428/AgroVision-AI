@@ -1,4 +1,4 @@
-name: V5.2 external source pilot
+name: V5.2 root cause diagnostics
 on:
   push:
     branches: [feature/v5-1-staging]
