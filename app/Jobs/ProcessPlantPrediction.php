@@ -56,7 +56,7 @@ class ProcessPlantPrediction implements ShouldQueue
 
         $result = PredictionSafety::confirm($ai->predict($file), $prediction->selected_crop);
 
-        $disease = $result['predicted_class'] === PredictionSafety::MISMATCH ? null : Disease::where('class_key', $result['predicted_class'])
+        $disease = PredictionSafety::isInconclusive($result['predicted_class']) ? null : Disease::where('class_key', $result['predicted_class'])
             ->where('is_active', true)
             ->first();
 
@@ -64,7 +64,7 @@ class ProcessPlantPrediction implements ShouldQueue
             'disease_id' => $disease?->id,
             'predicted_class' => $result['predicted_class'],
             'confidence' => $result['confidence'],
-            'confidence_label' => $result['predicted_class'] === PredictionSafety::MISMATCH ? 'Crop mismatch — retake photo' : $ai->confidenceLabel($result['confidence']),
+            'confidence_label' => PredictionSafety::isInconclusive($result['predicted_class']) ? PredictionSafety::resultLabel($result['predicted_class']) : $ai->confidenceLabel($result['confidence']),
             'top_predictions' => $result['top_predictions'],
             'model_version' => $result['model_version'],
             'is_demo' => $result['is_demo'] ?? false,
