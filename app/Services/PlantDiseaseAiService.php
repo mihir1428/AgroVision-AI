@@ -28,7 +28,8 @@ class PlantDiseaseAiService
                 ->attach(
                     'file',
                     fopen($image->getRealPath(), 'r'),
-                    $image->getClientOriginalName()
+                    $image->getClientOriginalName(),
+                    ['Content-Type' => $image->getMimeType() ?: 'application/octet-stream']
                 )
                 ->post($url);
 
@@ -117,6 +118,27 @@ class PlantDiseaseAiService
 
     private function normalize(array $data): array
     {
+        if (app()->environment('production') && (($data['is_demo'] ?? true) !== false
+            || !in_array($data['model_version'] ?? '', ['agrovision-mobilenetv3-tflite-v1','agrovision-mobilenetv3-tflite-v2','agrovision-mobilenetv3-tflite-v5.2'], true))) {
+            throw new RuntimeException('Unverified or demo model response rejected in production.');
+        }
+        if (($data['inconclusive'] ?? false) === true) {
+            if (($data['model_version'] ?? '') !== 'agrovision-mobilenetv3-tflite-v5.2'
+                || ($data['is_demo'] ?? null) !== false
+                || !array_key_exists('predicted_class', $data) || $data['predicted_class'] !== null
+                || !array_key_exists('confidence', $data) || $data['confidence'] !== null
+                || !in_array($data['reason'] ?? '', ['unsupported_or_unknown','disabled_crop','uncertain_crop','model_disagreement','uncertain_disease','insufficient_image_detail'], true)) {
+                throw new RuntimeException('Invalid inconclusive model response.');
+            }
+            return [
+                'predicted_class' => \App\Support\PredictionSafety::INCONCLUSIVE,
+                'confidence' => 0.0,
+                'top_predictions' => [],
+                'model_version' => $data['model_version'],
+                'is_demo' => false,
+                'raw' => $data,
+            ];
+        }
         if (!isset(
             $data['predicted_class'],
             $data['confidence']
@@ -130,10 +152,6 @@ class PlantDiseaseAiService
             || !is_numeric($data['confidence']) || !is_finite((float) $data['confidence'])
             || (float) $data['confidence'] < 0 || (float) $data['confidence'] > 1) {
             throw new RuntimeException('Invalid model class or score.');
-        }
-        if (app()->environment('production') && (($data['is_demo'] ?? true) !== false
-            || !in_array($data['model_version'] ?? '', ['agrovision-mobilenetv3-tflite-v1','agrovision-mobilenetv3-tflite-v2'], true))) {
-            throw new RuntimeException('Unverified or demo model response rejected in production.');
         }
 
         return [
