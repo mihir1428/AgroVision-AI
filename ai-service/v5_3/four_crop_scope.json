@@ -1,0 +1,47 @@
+{
+  "supported_crops": [
+    "Corn",
+    "Mango",
+    "Pepper",
+    "Tomato"
+  ],
+  "unknown_label": "Unknown",
+  "excluded_crops_as_negatives": [
+    "Banana",
+    "Potato",
+    "Rice"
+  ],
+  "classes": 23,
+  "pepper_note": "Existing Pepper classes refer to bell pepper. Local chilli validation is required before claiming chilli accuracy.",
+  "production_ready": false,
+  "experiment": {
+    "method": "Frozen V5 features; five-output linear head; 9 validation-selected trials",
+    "selected_trial": {
+      "distillation_weight": 0.2,
+      "negative_weight": 1
+    },
+    "regression": {
+      "original_four_crop": {
+        "n": 1092,
+        "baseline_accuracy": 0.9908424908424909,
+        "candidate_accuracy": 0.98992673992674
+      },
+      "new_crop_four_crop": {
+        "n": 348,
+        "baseline_accuracy": 0.25287356321839083,
+        "candidate_accuracy": 0.9597701149425287
+      },
+      "plantdoc_four_crop": {
+        "n": 94,
+        "baseline_accuracy": 0.5425531914893617,
+        "candidate_accuracy": 0.6063829787234043
+      },
+      "plantdoc_excluded": {
+        "n": 124,
+        "baseline_false_accept": 0.04032258064516129,
+        "candidate_false_accept": 0.0967741935483871
+      }
+    },
+    "limitations": "Previously viewed regression data, not independent field validation. No disease model retraining or raw-image adaptation. Candidate not production approved; unknown regression worsened."
+  }
+}
