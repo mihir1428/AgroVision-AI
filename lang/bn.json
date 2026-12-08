@@ -327,5 +327,13 @@
     "Alternative crops": "বিকল্প সম্ভাব্য ফসল",
     "Result inconclusive — retake photo": "ফলাফল অনিশ্চিত — আবার ছবি তুলুন",
     "Disease model score": "রোগ শনাক্তকারী মডেলের স্কোর",
-    "Separate plant and disease models must agree. Scores are estimates, not a diagnosis.": "গাছ ও রোগ শনাক্তকারী আলাদা মডেলের ফল মিলতে হবে। স্কোর আনুমানিক, নিশ্চিত রোগ নির্ণয় নয়।"
+    "Separate plant and disease models must agree. Scores are estimates, not a diagnosis.": "গাছ ও রোগ শনাক্তকারী আলাদা মডেলের ফল মিলতে হবে। স্কোর আনুমানিক, নিশ্চিত রোগ নির্ণয় নয়।",
+    "The model could not identify the crop confidently.": "মডেল যথেষ্ট নিশ্চিতভাবে ফসল শনাক্ত করতে পারেনি।",
+    "The model could not match the image to a supported crop.": "মডেল ছবিটিকে সমর্থিত কোনো ফসলের সঙ্গে মেলাতে পারেনি।",
+    "This crop is not enabled in the current model.": "বর্তমান মডেলে এই ফসলটি সক্রিয় নেই।",
+    "The independent plant and disease models disagree.": "আলাদা ফসল ও রোগ শনাক্তকারী মডেলের ফল মেলেনি।",
+    "The disease model could not identify a disease confidently.": "রোগ শনাক্তকারী মডেল যথেষ্ট নিশ্চিত হতে পারেনি।",
+    "The image has insufficient visual detail.": "ছবিতে যথেষ্ট দৃশ্যমান তথ্য নেই।",
+    "The model did not return a reliable diagnosis.": "মডেল নির্ভরযোগ্য রোগের ফল দিতে পারেনি।",
+    "No disease ranking is shown for an uncertain result.": "অনিশ্চিত ফলাফলে রোগের তালিকা দেখানো হয় না।"
 }
