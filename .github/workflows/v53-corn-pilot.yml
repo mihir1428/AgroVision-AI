@@ -1,0 +1,31 @@
+name: V5.3 Corn candidate pilot audit
+on:
+  push:
+    branches: [feature/field-adaptation-v5-3]
+    paths:
+      - 'ai-service/v5_3/corn_candidate_extract.py'
+      - 'ai-service/v5_3/corn_remote_inventory.py'
+      - '.github/workflows/v53-corn-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests pillow
+      - run: python -m py_compile ai-service/v5_3/corn_candidate_extract.py
+      - run: python -u ai-service/v5_3/corn_candidate_extract.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corn-pilot-audit
+          path: |
+            corn_pilot_report.json
+            corn_pilot_manifest.json
+          retention-days: 14
