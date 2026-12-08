@@ -17,6 +17,7 @@
     // New scans carry crop marginal and within-crop disease probabilities.
     // Legacy scans have only an incomplete global top-three list.
     $cropPipeline = data_get($prediction->raw_response, 'crop_pipeline');
+    $isIndependent = is_array($cropPipeline) && ($cropPipeline['method'] ?? null) === 'independent_crop_disease_agreement';
     $isCropFirst = is_array($cropPipeline) && ($cropPipeline['method'] ?? null) === 'joint_class_probability_aggregation';
     $modelCrop = explode('___', (string) $prediction->predicted_class, 2)[0] ?? '';
     $rankedPredictions = collect($prediction->top_predictions ?? [])
@@ -24,8 +25,8 @@
         ->values();
     $cropNames = ['Tomato' => __('Tomato'), 'Potato' => __('Potato'), 'Corn' => __('Corn'), 'Pepper' => __('Bell Pepper'), 'Rice' => __('Rice'), 'Mango' => __('Mango'), 'Banana' => __('Banana')];
     $selectedPlant = $cropNames[$modelCrop] ?? $modelCrop;
-    $plantConfidence = $isCropFirst ? (float) ($cropPipeline['plant_confidence'] ?? 0) : null;
-    $diseaseConfidence = $isCropFirst ? (float) ($cropPipeline['disease_confidence'] ?? 0) : null;
+    $plantConfidence = ($isCropFirst || $isIndependent) ? (float) ($cropPipeline['plant_confidence'] ?? 0) : null;
+    $diseaseConfidence = ($isCropFirst || $isIndependent) ? (float) ($cropPipeline['disease_confidence'] ?? 0) : null;
     // Compare the scores actually displayed in the same-crop top predictions.
     $scoreField = $isCropFirst ? 'within_crop_confidence' : 'confidence';
     $topScore = $isCropFirst
@@ -74,8 +75,12 @@
 
         @if($inconclusive)
             <div class="alert warning" role="alert">
+                @if($prediction->predicted_class === \App\Support\PredictionSafety::MISMATCH)
                 <strong>{{ __('Selected crop and AI result disagree.') }}</strong>
                 <p>{{ __('Selected crop') }}: {{ __($cropNames[$prediction->selected_crop] ?? $prediction->selected_crop ?? 'Unknown') }} · {{ __('AI suggested crop') }}: {{ $cropNames[$confirmation['detected'] ?? ''] ?? __('Unknown') }}</p>
+                @else
+                <strong>{{ __('Result inconclusive — retake photo') }}</strong>
+                @endif
                 <p>{{ __('No disease diagnosis is shown. Retake a photo of the whole leaf in natural light and verify the crop.') }}</p>
             </div>
         @elseif($isCompleted && $prediction->selected_crop)
@@ -121,7 +126,7 @@
                 <div class="pipeline-step">
                     <span class="pipeline-stage">{{ __('Plant Identification') }}</span>
                     <h2>{{ $selectedPlant }}</h2>
-                    @if($isCropFirst)
+                    @if($isCropFirst || $isIndependent)
                         <p>{{ __('Estimated plant probability') }}: <strong>{{ number_format($plantConfidence * 100, 1) }}%</strong></p>
                         
                     @else
@@ -132,7 +137,9 @@
                 <div class="pipeline-step">
                     <span class="pipeline-stage">{{ __('Disease Detection') }}</span>
                     <h2>{{ \App\Support\LocalizedDisease::name($prediction->disease, $prediction->predicted_class) }}</h2>
-                    @if($isCropFirst)
+                    @if($isIndependent)
+                        <p>{{ __('Disease model score') }}: <strong>{{ number_format($diseaseConfidence * 100, 1) }}%</strong></p>
+                    @elseif($isCropFirst)
                         <p>{{ __('Relative score within suggested crop') }}: <strong>{{ number_format($diseaseConfidence * 100, 1) }}%</strong></p>
                     @else
                         <p>{{ __('Only the original top-3 classes were saved for this older scan.') }}</p>
@@ -141,9 +148,9 @@
             </section>
             <details class="model-details">
                 <summary>{{ __('Model Details') }}</summary>
-                <p>{{ __('Plant and disease scores come from one joint model, not separate models. Scores are estimates, not a diagnosis.') }}</p>
+                <p>{{ $isIndependent ? __('Separate plant and disease models must agree. Scores are estimates, not a diagnosis.') : __('Plant and disease scores come from one joint model, not separate models. Scores are estimates, not a diagnosis.') }}</p>
                 <p>{{ __('Model:') }} {{ $prediction->model_version ?: 'unknown' }}</p>
-                @if($isCropFirst && is_array($cropPipeline['crop_predictions'] ?? null))
+                @if(($isCropFirst || $isIndependent) && is_array($cropPipeline['crop_predictions'] ?? null))
                     <p>{{ __('Alternative crops') }}:
                         @foreach(array_slice($cropPipeline['crop_predictions'], 0, 3) as $cropScore)
                             {{ $cropNames[$cropScore['crop'] ?? ''] ?? __('Unknown') }} {{ number_format(($cropScore['confidence'] ?? 0) * 100, 1) }}%

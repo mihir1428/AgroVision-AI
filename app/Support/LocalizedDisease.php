@@ -9,7 +9,7 @@ class LocalizedDisease
     public static function name(?Disease $disease, ?string $classKey = null): string
     {
         $key = $classKey ?: $disease?->class_key;
-        if ($key === PredictionSafety::MISMATCH) return __('Crop mismatch — retake photo');
+        if (PredictionSafety::isInconclusive($key)) return __(PredictionSafety::resultLabel($key));
 
         if (app()->getLocale() === 'bn' && $key) {
             $translated = config('plant_diseases.bn_names.' . $key);

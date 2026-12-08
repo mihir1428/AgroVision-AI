@@ -4,6 +4,17 @@ namespace App\Support;
 final class PredictionSafety
 {
     public const MISMATCH = 'Crop_mismatch';
+    public const INCONCLUSIVE = 'Inconclusive';
+
+    public static function isInconclusive(?string $class): bool
+    {
+        return in_array($class, [self::MISMATCH, self::INCONCLUSIVE], true);
+    }
+
+    public static function resultLabel(string $class): string
+    {
+        return $class === self::MISMATCH ? 'Crop mismatch — retake photo' : 'Result inconclusive — retake photo';
+    }
     public const CROPS = ['Tomato','Potato','Corn','Pepper','Rice','Mango','Banana'];
 
     public static function cropOptions(): array
@@ -18,7 +29,7 @@ final class PredictionSafety
 
     public static function confirm(array $result, ?string $selected): array
     {
-        if (!$selected) return $result;
+        if (!$selected || self::isInconclusive($result['predicted_class'])) return $result;
         $detected = explode('___', $result['predicted_class'], 2)[0];
         $raw = $result['raw'] ?? [];
         $raw['crop_confirmation'] = [
@@ -40,7 +51,7 @@ final class PredictionSafety
 
     public static function mayShowGuidance(string $class, float $confidence, bool $demo, array $top, ?array $pipeline): bool
     {
-        if ($class === self::MISMATCH || $demo || $confidence < (float) config('services.ai.low_confidence', .65)) return false;
+        if (self::isInconclusive($class) || $demo || $confidence < (float) config('services.ai.low_confidence', .65)) return false;
         $crop = explode('___', $class, 2)[0];
         $sameCrop = array_values(array_filter($top, fn ($x) => str_starts_with((string) ($x['class'] ?? ''), $crop.'___')));
         $field = ($pipeline['method'] ?? null) === 'joint_class_probability_aggregation' ? 'within_crop_confidence' : 'confidence';
