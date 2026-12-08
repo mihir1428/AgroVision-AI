@@ -324,5 +324,8 @@
     "Result inconclusive": "ফল অনিশ্চিত",
     "Relative score within suggested crop": "সম্ভাব্য ফসলের মধ্যে আপেক্ষিক স্কোর",
     "Illustrative example, not a live prediction": "নমুনা ফল, লাইভ পূর্বাভাস নয়",
-    "Alternative crops": "বিকল্প সম্ভাব্য ফসল"
+    "Alternative crops": "বিকল্প সম্ভাব্য ফসল",
+    "Result inconclusive — retake photo": "ফলাফল অনিশ্চিত — আবার ছবি তুলুন",
+    "Disease model score": "রোগ শনাক্তকারী মডেলের স্কোর",
+    "Separate plant and disease models must agree. Scores are estimates, not a diagnosis.": "গাছ ও রোগ শনাক্তকারী আলাদা মডেলের ফল মিলতে হবে। স্কোর আনুমানিক, নিশ্চিত রোগ নির্ণয় নয়।"
 }
