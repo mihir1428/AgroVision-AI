@@ -70,6 +70,8 @@ class V52IntegrationTest extends TestCase
 
     public function test_malformed_rejection_fails_closed(): void
     {
+        $this->app->instance('env','production');
+        config(['services.ai.allow_demo_fallback'=>false]);
         Http::fake(['*/predict'=>Http::response(array_merge($this->reject(), ['confidence'=>.9]))]);
         $this->expectException(\RuntimeException::class);
         app(PlantDiseaseAiService::class)->predict(UploadedFile::fake()->image('leaf.jpg',224,224));
