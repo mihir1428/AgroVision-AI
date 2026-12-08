@@ -45,7 +45,7 @@ class Prediction extends Model
     public function disease(): BelongsTo { return $this->belongsTo(Disease::class); }
     public function feedback(): HasOne { return $this->hasOne(Feedback::class); }
 
-    public function isInconclusive(): bool { return $this->predicted_class === \App\Support\PredictionSafety::MISMATCH; }
+    public function isInconclusive(): bool { return \App\Support\PredictionSafety::isInconclusive($this->predicted_class); }
 
     public function isQueued(): bool { return $this->status === 'queued'; }
     public function isProcessing(): bool { return $this->status === 'processing'; }
