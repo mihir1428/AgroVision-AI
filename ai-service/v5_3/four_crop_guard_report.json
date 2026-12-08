@@ -1,0 +1,56 @@
+{
+  "method": "Eight-output frozen feature replay head; four exposed crops plus collapsed negatives",
+  "trials": 9,
+  "eligible_trials": 7,
+  "selected": {
+    "anchor": 0.5,
+    "negative_weight": 1,
+    "optimizer_converged": false
+  },
+  "validation": {
+    "new_supported": {
+      "n": 348,
+      "accuracy": 0.9913793103448276
+    },
+    "old_supported": {
+      "n": 550,
+      "accuracy": 0.9981818181818182
+    },
+    "new_negative": {
+      "n": 10,
+      "false_accept": 0
+    },
+    "old_negative": {
+      "n": 574,
+      "false_accept": 0.006968641114982578
+    }
+  },
+  "regression": {
+    "original": {
+      "n": 1092,
+      "accuracy": 0.98992673992674
+    },
+    "new_supported": {
+      "n": 348,
+      "accuracy": 0.9971264367816092
+    },
+    "extra_mango": {
+      "n": 694,
+      "accuracy": 1
+    },
+    "plantdoc_supported": {
+      "n": 94,
+      "accuracy": 0.6808510638297872
+    },
+    "plantdoc_negative": {
+      "n": 124,
+      "false_accept": 0.07258064516129033
+    }
+  },
+  "production_ready": false,
+  "notes": [
+    "Selected using validation only; all regression sets previously viewed.",
+    "Maximum optimizer iterations reached; no raw-image backbone fine-tuning or disease training.",
+    "Field accuracy and false acceptance still fail desired release criteria."
+  ]
+}
