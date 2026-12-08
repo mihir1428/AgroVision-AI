@@ -1,0 +1,33 @@
+name: V5.3 Full Corn source audit
+on:
+  push:
+    branches: [feature/field-adaptation-v5-3]
+    paths:
+      - 'ai-service/v5_3/corn_full_audit.py'
+      - '.github/workflows/v53-corn-full.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v53-corn-full-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests pillow
+      - run: python -m py_compile ai-service/v5_3/corn_full_audit.py
+      - run: python -u ai-service/v5_3/corn_full_audit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corn-full-quality-audit
+          path: |
+            corn_full_report.json
+            corn_full_manifest.json
+          retention-days: 30
