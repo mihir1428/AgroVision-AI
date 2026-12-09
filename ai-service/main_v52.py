@@ -15,6 +15,10 @@ CROP_SHA="dce155d3100db0dcaf56b30f58d45079c98475de68a8efc2074bb4d3b5dc7b95"
 DISEASE_SHA="abee85a6e8a14b183c5f4590a9a6d51fdc1620027dab0f1bbe8e3cac0401bd21"
 CLASSES=json.loads((BASE/"classes_v2.json").read_text())
 CROPS=sorted({x.split("___")[0] for x in CLASSES})+["Unknown"]
+# Demonstration scope: only these four crops may receive disease predictions.
+SUPPORTED_CROPS=frozenset({"Corn","Mango","Pepper","Tomato"})
+EXCLUDED_CROPS=tuple(sorted(set(CROPS[:-1])-SUPPORTED_CROPS))
+SUPPORTED_CLASSES=tuple(x for x in CLASSES if x.split("___",1)[0] in SUPPORTED_CROPS)
 POLICY=(.9,.3,.6)
 app=FastAPI(title="AgroVision V5.2 experimental screening")
 _lock=threading.Lock()
@@ -98,7 +102,7 @@ def decision(c,d):
     ranked=sorted(indices,key=lambda i:-d[i])
     reason=None
     if plant=="Unknown":reason="unsupported_or_unknown"
-    elif MANGO_ONLY and plant!="Mango":reason="disabled_crop"
+    elif plant not in SUPPORTED_CROPS:reason="disabled_crop"
     elif cs<POLICY[0] or margin<POLICY[1]:reason="uncertain_crop"
     elif CLASSES[global_i].split("___")[0]!=plant:reason="model_disagreement"
     elif not ranked or d[ranked[0]]<POLICY[2]:reason="uncertain_disease"
@@ -118,7 +122,7 @@ def health():
     try:
         with _lock:load()
     except Exception as e:raise HTTPException(503,"Experimental model unavailable") from e
-    return {"status":"ok","model_version":VERSION,"classes":34,"crop_classes":8,"experimental":True,"supported_crops":["Mango"] if MANGO_ONLY else CROPS[:-1],"supported_classes":8 if MANGO_ONLY else 34}
+    return {"status":"ok","model_version":VERSION,"classes":len(CLASSES),"crop_classes":len(CROPS),"experimental":True,"supported_crops":sorted(SUPPORTED_CROPS),"supported_classes":len(SUPPORTED_CLASSES),"excluded_crops":list(EXCLUDED_CROPS)}
 
 @app.get("/")
 def home():return {"model_version":VERSION,"experimental":True,"health":"/health"}
