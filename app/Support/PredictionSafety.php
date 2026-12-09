@@ -15,11 +15,11 @@ final class PredictionSafety
     {
         return $class === self::MISMATCH ? 'Crop mismatch — retake photo' : 'Result inconclusive — retake photo';
     }
-    public const CROPS = ['Tomato','Potato','Corn','Pepper','Rice','Mango','Banana'];
+    public const CROPS = ['Mango','Corn','Pepper','Tomato'];
 
     public static function cropOptions(): array
     {
-        return ['Tomato'=>'Tomato','Potato'=>'Potato','Corn'=>'Corn','Pepper'=>'Bell Pepper','Rice'=>'Rice','Mango'=>'Mango','Banana'=>'Banana'];
+        return ['Mango'=>'Mango','Corn'=>'Corn','Pepper'=>'Bell Pepper','Tomato'=>'Tomato'];
     }
 
     public static function selectedRule(): array
