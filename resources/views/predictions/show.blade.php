@@ -10,6 +10,15 @@
     $isCompleted = $prediction->isCompleted();
     $inconclusive = $prediction->isInconclusive();
     $confirmation = data_get($prediction->raw_response, 'crop_confirmation', []);
+    $rejectionMessage = match (data_get($prediction->raw_response, 'reason')) {
+        'uncertain_crop' => 'The model could not identify the crop confidently.',
+        'unsupported_or_unknown' => 'The model could not match the image to a supported crop.',
+        'disabled_crop' => 'This crop is not enabled in the current model.',
+        'model_disagreement' => 'The independent plant and disease models disagree.',
+        'uncertain_disease' => 'The disease model could not identify a disease confidently.',
+        'insufficient_image_detail' => 'The image has insufficient visual detail.',
+        default => 'The model did not return a reliable diagnosis.',
+    };
     $isFailed = $prediction->isFailed();
     $highThreshold = (float) config('services.ai.high_confidence', .85);
     $lowThreshold = (float) config('services.ai.low_confidence', .65);
@@ -80,6 +89,7 @@
                 <p>{{ __('Selected crop') }}: {{ __($cropNames[$prediction->selected_crop] ?? $prediction->selected_crop ?? 'Unknown') }} · {{ __('AI suggested crop') }}: {{ $cropNames[$confirmation['detected'] ?? ''] ?? __('Unknown') }}</p>
                 @else
                 <strong>{{ __('Result inconclusive — retake photo') }}</strong>
+                <p>{{ __($rejectionMessage) }}</p>
                 @endif
                 <p>{{ __('No disease diagnosis is shown. Retake a photo of the whole leaf in natural light and verify the crop.') }}</p>
             </div>
@@ -87,6 +97,10 @@
             <div class="notice">{{ __('Selected crop') }}: {{ $cropNames[$prediction->selected_crop] ?? $prediction->selected_crop }} · {{ __('AI agrees with your selection; this is not independent confirmation.') }}</div>
         @elseif($isCompleted)
             <div class="notice">{{ __('Auto detection can misidentify even familiar crops. Verify the plant before acting.') }}</div>
+        @endif
+
+        @if($inconclusive && $prediction->model_version)
+            <p class="small">{{ __('Model:') }} {{ $prediction->model_version }}</p>
         @endif
 
         @if($isLowConfidence)
@@ -171,12 +185,12 @@
 
                 <div class="panel top-space">
                     <h3>{{ __('Top predictions') }}{{ $inconclusive ? '' : ' — '.$selectedPlant }}</h3>
-                    @if($isCompleted && !$isCropFirst)
+                    @if($isCompleted && !$inconclusive && !$isCropFirst && !$isIndependent)
                         <p class="small">{{ __('Older scan: these are only the saved alternatives for the winning plant; a complete same-plant ranking requires a new scan.') }}</p>
                     @endif
 
                     @if($inconclusive)
-                        <p>{{ __('No disease ranking is shown when crops disagree.') }}</p>
+                        <p>{{ __($prediction->predicted_class === \App\Support\PredictionSafety::MISMATCH ? 'No disease ranking is shown when crops disagree.' : 'No disease ranking is shown for an uncertain result.') }}</p>
                     @elseif($isCompleted)
                         @forelse($rankedPredictions as $candidate)
                             <div class="score-row">

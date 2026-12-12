@@ -64,7 +64,10 @@ class V52IntegrationTest extends TestCase
         $this->assertSame('completed',$p->status);
         $this->assertTrue($p->isInconclusive());
         $this->assertNull($p->disease_id);
-        $this->get(route('predictions.show',$p))->assertOk()->assertSee('Result inconclusive')->assertDontSee('Selected crop and AI result disagree.');
+        $this->get(route('predictions.show',$p))->assertOk()->assertSee('Result inconclusive')->assertDontSee('Selected crop and AI result disagree.')
+            ->assertSee('The model could not identify the crop confidently.')
+            ->assertSee('agrovision-mobilenetv3-tflite-v5.2')
+            ->assertDontSee('Older scan:');
         $this->getJson(route('predictions.status',$p))->assertOk()->assertJsonPath('confidence',null);
     }
 

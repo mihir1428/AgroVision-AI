@@ -39,6 +39,9 @@ class PlantDiseaseAiService
                 Log::info('AGROVISION_AI_SUCCESS', [
                     'status' => $response->status(),
                     'predicted_class' => $data['predicted_class'] ?? null,
+                    'model_version' => $data['model_version'] ?? null,
+                    'inconclusive' => ($data['inconclusive'] ?? false) === true,
+                    'reason' => $data['reason'] ?? null,
                 ]);
 
                 if (app()->environment('production') && ($data['is_demo'] ?? null) !== false) {
